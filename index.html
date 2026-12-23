@@ -1,0 +1,3139 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1118">
+<meta name="description" content="DEGZ ShuBatt (BMS-C1 / BQ76952 / ESP32-C3) ThingSet BLE izleme ve kontrol paneli.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DEGZ ShuBatt • BMS İzleme ve Kontrol Paneli</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<style>
+  :root{
+    --bg:#0b1118;
+    --bg-grad:radial-gradient(circle at 18% 0%, #122331 0%, #0b1118 55%);
+    --panel:#111a24;
+    --panel2:#162230;
+    --panel3:#0e161f;
+    --border:#223244;
+    --border-em:rgba(16,185,129,.42);
+    --text:#eaf2f8;
+    --muted:#8397ad;
+    --em:#10b981;
+    --em-bright:#34d399;
+    --em-glow:rgba(16,185,129,.22);
+    --cyan:#38bdf8;
+    --warn:#f59e0b;
+    --warn-bright:#fbbf24;
+    --err:#ef4444;
+    --bal:#a855f7;
+    --r:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4}
+
+  /* Uygulama İskeleti (Mobil: üst bar + alt bar | Masaüstü: sol menü + üst şerit) */
+  .shell{display:flex;min-height:100vh}
+  .sidebar{
+    display:none;width:238px;flex-shrink:0;background:rgba(13,20,28,.92);
+    border-right:1px solid var(--border);padding:16px 12px;
+    flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;
+  }
+  .brand-box{display:flex;align-items:center;gap:10px;padding:4px 6px}
+  .brand-logo{
+    width:38px;height:38px;border-radius:10px;
+    background:linear-gradient(135deg, rgba(16,185,129,.25), rgba(56,189,248,.12));
+    border:1px solid var(--border-em);display:grid;place-items:center;flex-shrink:0;
+    box-shadow:0 0 18px rgba(16,185,129,.12);
+  }
+  .brand-name{font-size:14.5px;font-weight:800;letter-spacing:.35px}
+  .brand-sub{font-size:10.5px;color:var(--muted)}
+  .nav-list{display:flex;flex-direction:column;gap:4px;flex:1}
+  .nav-btn{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:transparent;border:1px solid transparent;color:var(--muted);
+    padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .nav-btn:hover{background:rgba(255,255,255,.03);color:var(--text)}
+  .nav-btn.active{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.38);color:var(--em-bright)}
+  .nav-btn svg{width:17px;height:17px;flex-shrink:0}
+  .side-foot{padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;padding-bottom:82px}
+
+  /* Üst Çubuk */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    background:rgba(11,17,24,.88);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+    padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+  }
+  .tb-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .tb-pills{display:none;flex-wrap:wrap;gap:6px;align-items:center}
+  .tb-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+    background:var(--panel2);border:1px solid var(--border);font-size:11.5px;color:var(--muted);
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .pill b{color:var(--text)}
+  .pill.em{background:rgba(16,185,129,.13);border-color:rgba(16,185,129,.4);color:#a7f3d0}
+  .pill.em b{color:var(--em-bright)}
+  .pill.warn{background:rgba(245,158,11,.13);border-color:rgba(245,158,11,.42);color:#fde68a}
+  .pill.warn b{color:#fcd34d}
+  .pill.err{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.45);color:#fecaca}
+  .pill.err b{color:#fca5a5}
+
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+  .dot.ok{background:var(--em-bright);box-shadow:0 0 8px var(--em)}
+  .dot.busy{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  .dot.err{background:var(--err);box-shadow:0 0 8px var(--err)}
+
+  .content{width:100%;max-width:1260px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .view{display:none;flex-direction:column;gap:12px}
+  .view.active{display:flex}
+
+  @media(min-width:920px){
+    .sidebar{display:flex}
+    .bnav{display:none !important}
+    .main{padding-bottom:28px}
+    .tb-brand-mobile{display:none !important}
+    .tb-pills{display:flex}
+    .content{padding:16px 20px}
+  }
+
+  /* Kartlar & Butonlar */
+  .card{
+    background:linear-gradient(180deg, rgba(22,34,48,.75), rgba(15,24,34,.92));
+    border:1px solid var(--border);border-radius:var(--r);padding:14px;
+    box-shadow:0 8px 24px rgba(0,0,0,.22);
+  }
+  .card.em-card{border-color:var(--border-em);box-shadow:0 0 28px rgba(16,185,129,.08)}
+  .sec-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .sec-title{font-size:12.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#b8cbe0;display:flex;align-items:center;gap:7px}
+  .sub{font-size:12px;color:var(--muted)}
+
+  button,select,input[type=text],input[type=number]{
+    font:inherit;border-radius:10px;border:1px solid var(--border);
+    background:var(--panel3);color:var(--text);padding:8px 11px;
+  }
+  input[type=text],input[type=number],select{width:100%}
+  input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--em)}
+  button{cursor:pointer;font-weight:600;transition:all .15s}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.42;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,#10b981,#059669);border-color:#047857;color:#041a12;font-weight:700}
+  button.info{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.45);color:#bae6fd}
+  button.warn{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.45);color:#fde68a}
+  button.danger{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.55);color:#fecaca}
+  button.ghost{background:var(--panel2);color:var(--text)}
+  button.active{background:rgba(16,185,129,.2);border-color:var(--em);color:var(--em-bright)}
+  button.small{padding:6px 10px;font-size:12px;border-radius:8px}
+  button.xs{padding:4px 8px;font-size:11px;border-radius:7px}
+  button.full{width:100%;padding:11px;font-size:14px}
+
+  .banner{border-radius:11px;padding:10px 12px;font-size:12.5px;border:1px solid var(--border);display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .banner.show{display:flex}
+  .banner.warn{background:rgba(245,158,11,.13);border-color:rgba(245,158,11,.45);color:#fde68a}
+  .banner.err{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.52);color:#fecaca}
+  .banner.ok{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.42);color:#a7f3d0}
+  .banner.info{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.42);color:#bae6fd}
+
+  /* ANA SAYFA */
+  .overview-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:920px){.overview-grid{grid-template-columns:288px 1fr}}
+  .soc-card{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:6px;padding:16px 14px;
+    background:radial-gradient(circle at 50% 35%, rgba(16,185,129,.14), rgba(14,22,31,.94) 72%);
+  }
+  .gauge-wrap{position:relative;width:164px;height:164px;display:grid;place-items:center;margin:2px 0}
+  .gauge-svg{width:164px;height:164px;transform:rotate(-90deg)}
+  .gauge-track{fill:none;stroke:#1a2836;stroke-width:11}
+  .gauge-arc{
+    fill:none;stroke:var(--em-bright);stroke-width:11;stroke-linecap:round;
+    transition:stroke-dashoffset .4s ease, stroke .3s;
+    filter:drop-shadow(0 0 8px rgba(16,185,129,.55));
+  }
+  .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge-pct{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .gauge-lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.55px;font-weight:700}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(min-width:1100px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{
+    background:var(--panel3);border:1px solid var(--border);border-radius:12px;
+    padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;
+  }
+  .kpi-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .kpi-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.45px;font-weight:700}
+  .kpi-val{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  .kpi-val.em{color:var(--em-bright)}
+  .kpi-sub{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .spark{width:100%;height:34px;display:block;margin-top:2px}
+
+  .two-col{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:920px){.two-col{grid-template-columns:1fr 1.18fr}}
+
+  .prot-list{display:grid;grid-template-columns:1fr;gap:6px}
+  @media(min-width:560px){.prot-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .prot-row{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:var(--panel3);border:1px solid var(--border);border-radius:10px;
+    padding:8px 11px;font-size:12.5px;
+  }
+  .prot-row.is-err{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.09)}
+  .prot-row.is-bal{border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.08)}
+  .prot-st{font-weight:800;font-size:11.5px;letter-spacing:.3px;white-space:nowrap}
+  .st-green{color:var(--em-bright)}
+  .st-red{color:#f87171}
+  .st-warn{color:var(--warn-bright)}
+  .st-muted{color:var(--muted)}
+
+  .mos-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 11px;background:var(--panel3);border:1px solid var(--border);border-radius:10px;
+  }
+  .mos-badge{padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.4px}
+  .mos-on{background:rgba(16,185,129,.22);border:1px solid rgba(16,185,129,.55);color:var(--em-bright)}
+  .mos-off{background:rgba(131,151,173,.16);border:1px solid var(--border);color:var(--muted)}
+  .mos-blk{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.55);color:#fca5a5}
+
+  /* HÜCRE KARTLARI */
+  .cell-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(min-width:600px){.cell-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(min-width:1024px){.cell-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+  .cell-card{
+    background:var(--panel3);border:1px solid var(--border);border-radius:12px;
+    padding:10px 11px;display:flex;flex-direction:column;gap:8px;position:relative;
+    transition:border-color .2s;
+  }
+  .cell-card.is-min{border-color:rgba(245,158,11,.6)}
+  .cell-card.is-max{border-color:rgba(56,189,248,.6)}
+  .cell-card.is-bal{border-color:rgba(16,185,129,.78);box-shadow:0 0 18px rgba(16,185,129,.12)}
+  .cell-card.is-err{border-color:rgba(239,68,68,.8);background:rgba(239,68,68,.08)}
+  .cell-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+  .cell-title{font-size:11.5px;font-weight:800;color:#b8cbe0;letter-spacing:.4px}
+  .cell-tags{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .tag{font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:4px;letter-spacing:.3px}
+  .t-bal{background:rgba(16,185,129,.22);color:var(--em-bright);border:1px solid rgba(16,185,129,.45)}
+  .t-min{background:rgba(245,158,11,.2);color:#fde68a}
+  .t-max{background:rgba(56,189,248,.2);color:#bae6fd}
+  .t-err{background:rgba(239,68,68,.26);color:#fecaca;border:1px solid rgba(239,68,68,.55)}
+
+  .cell-body{display:flex;align-items:center;gap:11px}
+  .bat-shell{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+  .bat-cap{width:16px;height:4px;background:#3a4e64;border-radius:2px 2px 0 0;margin-bottom:1px}
+  .bat-casing{
+    width:34px;height:62px;border-radius:7px;border:2px solid #35495f;
+    background:#091017;padding:3px;position:relative;overflow:hidden;
+    display:flex;align-items:flex-end;
+  }
+  .bat-fill{
+    width:100%;border-radius:3px;background:linear-gradient(180deg, #34d399, #059669);
+    transition:height .35s ease, background .25s;position:relative;
+    box-shadow:0 0 10px rgba(16,185,129,.45);
+  }
+  .bat-casing::after{
+    content:"";position:absolute;inset:3px;pointer-events:none;
+    background:repeating-linear-gradient(to bottom, transparent 0 9px, rgba(9,16,23,.55) 9px 11px);
+  }
+  .cell-metrics{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .cell-pct{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+  .cell-v{font-size:14px;font-weight:700;color:#d6e4f0;font-variant-numeric:tabular-nums}
+  .cell-meta{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* Hücre Yayılım Çubuğu */
+  .spread-list{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+  .spread-row{display:grid;grid-template-columns:46px 1fr 64px;gap:8px;align-items:center;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .spread-track{height:10px;background:#091017;border:1px solid var(--border);border-radius:999px;position:relative;overflow:hidden}
+  .spread-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#10b981,#34d399);transition:width .3s}
+  .spread-fill.is-min{background:linear-gradient(90deg,#d97706,#fbbf24)}
+  .spread-fill.is-max{background:linear-gradient(90deg,#0284c7,#38bdf8)}
+  .spread-fill.is-err{background:var(--err)}
+
+  .temp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  @media(min-width:640px){.temp-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  .tbox{background:var(--panel3);border:1px solid var(--border);border-radius:10px;padding:9px 11px}
+  .tbox .v{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+
+  /* Toggle Switch */
+  .switch-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 12px;background:var(--panel3);border:1px solid var(--border);border-radius:11px;
+  }
+  .sw-right{display:flex;align-items:center;gap:10px}
+  .sw-state{font-size:11.5px;font-weight:800;letter-spacing:.4px}
+  .switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{
+    position:absolute;inset:0;cursor:pointer;background:#263547;border:1px solid #364b63;
+    border-radius:999px;transition:.2s;
+  }
+  .slider::before{
+    content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;
+    background:#cbd5e1;border-radius:50%;transition:.2s;
+  }
+  .switch input:checked + .slider{background:rgba(16,185,129,.35);border-color:var(--em)}
+  .switch input:checked + .slider::before{transform:translateX(20px);background:var(--em-bright);box-shadow:0 0 8px var(--em)}
+  .switch input:disabled + .slider{opacity:.4;cursor:not-allowed}
+
+  /* Form / Sihirbaz / Tablo */
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .seg button{padding:9px 6px;background:var(--panel3)}
+  .seg button.active{background:rgba(16,185,129,.2);border-color:var(--em);color:var(--em-bright)}
+  .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  @media(min-width:680px){.fgrid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field.span2{grid-column:span 2}
+  .field label{font-size:11.5px;color:var(--muted);font-weight:600}
+  .field .hint{font-size:11px;color:var(--muted)}
+  .field .hint.em{color:var(--em-bright)}
+  .field .hint.warn{color:#fcd34d}
+  .field input.dirty{border-color:var(--warn);background:rgba(245,158,11,.08)}
+
+  .calc-box{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+    background:#091017;border:1px solid var(--border-em);border-radius:11px;padding:11px;
+  }
+  @media(min-width:640px){.calc-box{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  .calc-item .k{font-size:11px;color:var(--muted)}
+  .calc-item .v{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;color:var(--em-bright)}
+  .calc-item .v.warn{color:var(--warn-bright)}
+  .calc-item .v.err{color:#f87171}
+
+  table.diff{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:9px}
+  table.diff th,table.diff td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left;font-variant-numeric:tabular-nums}
+  table.diff th{color:var(--muted);font-size:11px;text-transform:uppercase}
+
+  /* Grafik Kapsayıcı & Tooltip */
+  .chart-wrap{position:relative}
+  canvas.chart{width:100%;height:205px;display:block;background:#091017;border-radius:10px;border:1px solid var(--border);touch-action:none}
+  .chart-tip{
+    position:absolute;pointer-events:none;display:none;z-index:10;
+    background:rgba(11,17,24,.96);border:1px solid var(--border-em);
+    border-radius:9px;padding:7px 9px;font-size:11.5px;font-variant-numeric:tabular-nums;
+    box-shadow:0 8px 20px rgba(0,0,0,.45);white-space:nowrap;
+  }
+  .chart-tip.show{display:block}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px;flex-wrap:wrap;align-items:center}
+  .lg-dot{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+  .cap-strip{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+  .event-list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto}
+  .ev-item{
+    display:flex;gap:8px;align-items:baseline;font-size:12.5px;
+    padding:7px 10px;background:var(--panel3);border:1px solid var(--border);border-radius:9px;
+  }
+  .ev-time{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--em-bright);flex-shrink:0}
+  .ev-item.warn .ev-time{color:var(--warn)}
+  .ev-item.err .ev-time{color:#f87171}
+
+  .prof-list{display:flex;flex-direction:column;gap:8px}
+  .prof-item{
+    background:var(--panel3);border:1px solid var(--border);border-radius:11px;
+    padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+  }
+  .kv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:12.5px}
+  @media(min-width:640px){.kv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kv{display:flex;justify-content:space-between;border-bottom:1px solid rgba(34,50,68,.65);padding:5px 0;gap:8px}
+  .kv span{color:var(--muted)}.kv b{font-variant-numeric:tabular-nums;text-align:right}
+
+  .log{
+    background:#070c12;border:1px solid var(--border);border-radius:10px;
+    padding:9px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:11.5px;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:#9eb4cb;
+  }
+  .cmd-row{display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+  .cmd-row input{flex:1;min-width:150px;font-family:ui-monospace,monospace;font-size:12.5px}
+
+  /* Özel Modal & Toast */
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:100;background:rgba(4,8,13,.76);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;padding:16px;
+  }
+  .modal-backdrop.show{display:flex}
+  .modal-card{
+    width:100%;max-width:440px;background:var(--panel);border:1px solid var(--border-em);
+    border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .modal-title{font-size:15px;font-weight:800;color:var(--text)}
+  .modal-body{font-size:13px;color:#c7d8e8;line-height:1.5;white-space:pre-line}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+
+  .toast-wrap{
+    position:fixed;right:14px;bottom:86px;z-index:90;display:flex;flex-direction:column;gap:8px;
+    max-width:min(360px, calc(100vw - 28px));pointer-events:none;
+  }
+  @media(min-width:920px){.toast-wrap{bottom:18px}}
+  .toast{
+    background:rgba(17,26,36,.96);border:1px solid var(--border-em);color:var(--text);
+    padding:9px 13px;border-radius:11px;font-size:12.5px;font-weight:600;
+    box-shadow:0 12px 28px rgba(0,0,0,.45);
+  }
+  .toast.warn{border-color:rgba(245,158,11,.55);color:#fde68a}
+  .toast.err{border-color:rgba(239,68,68,.55);color:#fecaca}
+
+  /* Mobil Alt Navigasyon */
+  .bnav{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(11,17,24,.96);backdrop-filter:blur(12px);
+    border-top:1px solid var(--border);
+    display:grid;grid-template-columns:repeat(5,1fr);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));gap:3px;
+  }
+  .bnav button{
+    background:transparent;border:1px solid transparent;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:5px 2px;border-radius:9px;font-size:10.5px;font-weight:700;
+  }
+  .bnav button svg{width:18px;height:18px}
+  .bnav button.active{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.38);color:var(--em-bright)}
+  @media(prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Masaüstü Sol Menü -->
+  <aside class="sidebar">
+    <div class="brand-box">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="4" width="12" height="17" rx="2"/><path d="M10 2h4"/><path d="M13 9l-3 4h4l-3 4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">DEGZ ShuBatt</div>
+        <div class="brand-sub">BMS-C1 • ThingSet BLE • v3.5</div>
+      </div>
+    </div>
+
+    <div class="nav-list" id="sideNav">
+      <button type="button" class="nav-btn active" data-view="view-home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span>Ana Sayfa</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="view-cells">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="16" height="12" rx="2"/><path d="M21 10v4"/><path d="M7 10v4M11 10v4M15 10v4"/></svg>
+        <span>Hücre İzleme</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="view-wizard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2L12 16.5 5.7 20.8 8 13.6 2 9.2h7.6z"/></svg>
+        <span>Paket Sihirbazı</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="view-settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Kontrol &amp; Ayarlar</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="view-logs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+        <span>Profiller &amp; Günlük</span>
+      </button>
+    </div>
+
+    <div class="side-foot">
+      <div id="sideDevInfo">Donanım: Bekleniyor</div>
+      <div id="sideLiveCnt">Canlı akış (#mLive): 0</div>
+      <div id="sideQueueInfo">BLE kuyruk: boş</div>
+    </div>
+  </aside>
+
+  <!-- Ana İçerik -->
+  <div class="main">
+
+    <!-- Sabit Üst Durum Çubuğu -->
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="brand-box tb-brand-mobile" style="padding:0">
+          <div class="brand-logo" style="width:32px;height:32px">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#34d399" stroke-width="2.2" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M10 2h4"/><path d="M13 9l-3 4h4l-3 4"/></svg>
+          </div>
+          <div>
+            <div class="brand-name" style="font-size:13.5px">DEGZ ShuBatt</div>
+            <div id="mobileSub" class="brand-sub">Bağlı değil</div>
+          </div>
+        </div>
+
+        <div class="tb-pills">
+          <span id="pillBle" class="pill"><span id="connDot" class="dot"></span>BLE: <b id="connTxt">BAĞLI DEĞİL</b></span>
+          <span id="pillMode" class="pill">Durum: <b id="topStateTxt">—</b></span>
+          <span id="pillTemp" class="pill">Sıcaklık: <b id="topTempTxt">—</b></span>
+          <span id="pillDelta" class="pill">Hücre ΔV: <b id="topDeltaTxt">—</b></span>
+          <span class="pill" id="lastSeenPill">Son veri: <b id="lastSeen">—</b></span>
+        </div>
+      </div>
+
+      <div class="tb-actions">
+        <button id="btnInstallPwa" class="info small" style="display:none">Uygulamayı Kur</button>
+        <button id="btnRefreshNow" class="ghost small" title="Anlık ölçüm yenile" aria-label="Anlık ölçüm yenile">↻</button>
+        <button id="btnConnect" class="primary small">Bağlan</button>
+        <button id="btnWakeLock" class="ghost small" title="Ekran kapanmasın">Ekran</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div id="bleWarnBanner" class="banner warn"></div>
+      <div id="sMismatchBanner" class="banner warn"></div>
+      <div id="chemMismatchBanner" class="banner warn"></div>
+
+      <!-- ==================== 1. ANA SAYFA (ÖZET) ==================== -->
+      <section id="view-home" class="view active">
+        <div class="overview-grid">
+          <!-- Dairesel SoC Kartı -->
+          <div class="card em-card soc-card">
+            <div class="sec-title" style="justify-content:center;color:var(--em-bright)">BATARYA ŞARJ SEVİYESİ (SoC)</div>
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 140 140" aria-hidden="true">
+                <circle class="gauge-track" cx="70" cy="70" r="58"/>
+                <circle id="socArc" class="gauge-arc" cx="70" cy="70" r="58" stroke-dasharray="364.42" stroke-dashoffset="364.42"/>
+              </svg>
+              <div class="gauge-center">
+                <div id="socPctTxt" class="gauge-pct">—%</div>
+                <div id="socStateLbl" class="gauge-lbl">BEKLENİYOR</div>
+              </div>
+            </div>
+            <div id="socOcvPill" class="pill" style="font-size:11px">OCV tahmini: <b>—</b></div>
+            <div id="socRemTxt" style="font-weight:700;font-size:13px;font-variant-numeric:tabular-nums">— Ah / — Ah kalan</div>
+            <div id="socModeTxt" class="sub">Bağlantı bekleniyor • — A • — V</div>
+            <div id="socEtaTxt" class="pill" style="margin-top:2px">Kalan süre: <b>—</b></div>
+          </div>
+
+          <!-- KPI Kartları -->
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Paket Voltajı</span><span id="packCountBadge" class="pill" style="padding:1px 7px;font-size:10.5px">—S</span></div>
+              <div id="kpiStackV" class="kpi-val">— V</div>
+              <div id="kpiPackV" class="kpi-sub">Çıkış (PACK): — V</div>
+              <canvas id="sparkV" class="spark"></canvas>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Anlık Akım</span><span id="dirPill" class="pill" style="padding:1px 7px;font-size:10.5px">BOŞTA</span></div>
+              <div id="kpiCurrent" class="kpi-val em">— A</div>
+              <div id="kpiAvgRoll" class="kpi-sub">10s ort: — A • Zaman ort: — A</div>
+              <canvas id="sparkI" class="spark"></canvas>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Anlık Güç</span><span class="sub">W</span></div>
+              <div id="kpiPower" class="kpi-val">— W</div>
+              <div id="kpiPeakTxt" class="kpi-sub">Tepe Deş: — A • Şarj: — A</div>
+              <div id="kpiPackIr" class="kpi-sub">Paket iç direnç: —</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Sıcaklık</span><span class="sub">NTC / Kart</span></div>
+              <div id="kpiTempMain" class="kpi-val">— °C</div>
+              <div id="kpiTempSub" class="kpi-sub">MOSFET: — °C • Çip: — °C</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Hücre Dengesi (ΔV)</span><span id="homeBalBadge" class="pill" style="padding:1px 7px;font-size:10.5px">PASİF</span></div>
+              <div id="kpiDeltaV" class="kpi-val">— mV</div>
+              <div id="kpiCellRange" class="kpi-sub">Min: — V • Maks: — V</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Oturum Enerji</span><span id="persistBadge" class="pill" style="padding:1px 7px;font-size:10px">KALICI</span></div>
+              <div id="kpiDisWh" class="kpi-val">— Wh</div>
+              <div id="kpiAhSub" class="kpi-sub">Deşarj: — Ah • Şarj: — Ah</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Korumalar + MOSFET & Canlı Grafik -->
+        <div class="two-col">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="card">
+              <div class="sec-head">
+                <div class="sec-title">Sistem Korumaları</div>
+                <span id="errHexPill" class="pill">Bayrak: <b>0x00000000</b></span>
+              </div>
+              <div id="errBanner" class="banner" style="margin-bottom:8px"></div>
+              <div id="protList" class="prot-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="sec-head">
+                <div class="sec-title">MOSFET Durumu</div>
+                <button type="button" class="small ghost" id="btnGoCtrl">Anahtarlara Git →</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <div class="mos-row">
+                  <span style="font-weight:700;font-size:13px">Şarj MOSFET</span>
+                  <span id="homeChgPill" class="mos-badge mos-off">—</span>
+                </div>
+                <div class="mos-row">
+                  <span style="font-weight:700;font-size:13px">Deşarj MOSFET</span>
+                  <span id="homeDisPill" class="mos-badge mos-off">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Güç Akışı &amp; Voltaj Trendi</div>
+              <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+                <div id="chartWinBtns" style="display:flex;gap:3px">
+                  <button type="button" class="xs active" data-win="60">1 dk</button>
+                  <button type="button" class="xs ghost" data-win="300">5 dk</button>
+                  <button type="button" class="xs ghost" data-win="900">15 dk</button>
+                  <button type="button" class="xs ghost" data-win="0">Tümü</button>
+                </div>
+                <button type="button" id="btnTogglePower" class="xs ghost">Güç (W)</button>
+                <button type="button" id="btnPollToggle" class="xs active">Akıllı Sorgu</button>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="liveChart" class="chart"></canvas>
+              <div id="chartTip" class="chart-tip"></div>
+            </div>
+            <div class="legend">
+              <span><i class="lg-dot" style="background:#34d399"></i>Anlık Akım (A)</span>
+              <span><i class="lg-dot" style="background:#38bdf8"></i>Yığın Voltajı (V)</span>
+              <span id="lgPower" style="display:none"><i class="lg-dot" style="background:#f59e0b"></i>Güç (W)</span>
+              <span id="chartMeta" class="sub" style="margin-left:auto">0 ölçüm</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. HÜCRE İZLEME ==================== -->
+      <section id="view-cells" class="view">
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title" id="cellsHeaderTitle">Hücre İzleme (Pil Şekilli Göstergeler)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <span class="pill">Min: <b id="cellSummaryMin">—</b></span>
+              <span class="pill">Ort: <b id="cellSummaryAvg">—</b></span>
+              <span class="pill">Maks: <b id="cellSummaryMax">—</b></span>
+              <span id="deltaPill" class="pill">ΔV: <b id="cellSummaryDelta">—</b></span>
+              <span id="balPill" class="pill">Dengeleme: <b id="cellBalTxt">PASİF</b></span>
+            </div>
+          </div>
+          <div id="cellFilterNote" class="banner info" style="margin-bottom:10px"></div>
+          <div id="cellGrid" class="cell-grid">
+            <div class="sub" style="grid-column:1/-1">Hücre verisi bekleniyor… DEGZ ShuBatt kartına bağlan.</div>
+          </div>
+          <div class="sub" style="margin-top:10px">
+            Hücre yüzdeleri BMS'te kayıtlı OCV eğrisinden hesaplanır. Sondaki boş (0.000 V) kanallar otomatik elenir; ortadaki 0 V okuması kopuk kablo arızası olarak işaretlenir. İç direnç (mΩ), ≥1.5 A anlık akım değişiminde tahmin edilir.
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Hücre Yayılım Karşılaştırması</div>
+              <span id="spreadTargetTxt" class="sub">Hedef ΔV: —</span>
+            </div>
+            <div id="spreadList" class="spread-list">
+              <div class="sub">Karşılaştırma için hücre verisi bekleniyor…</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Sıcaklık Sensörleri</div></div>
+            <div id="tempGrid" class="temp-grid">
+              <div class="sub" style="grid-column:1/-1">Sıcaklık verisi bekleniyor…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. PAKET SİHİRBAZI ==================== -->
+      <section id="view-wizard" class="view">
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">Akıllı Pil Paketi Sihirbazı</div>
+            <span class="pill em">DEGZ ShuBatt • 60 V / 70–100 A</span>
+          </div>
+
+          <div class="field" style="margin-bottom:10px">
+            <label>1. Pil Kimyası (Voltaj limitleri + 21 noktalı OCV eğrisi)</label>
+            <div class="seg" id="chemSeg">
+              <button type="button" data-chem="NMC" class="active">Li-ion NMC (≤14S)</button>
+              <button type="button" data-chem="LFP">LiFePO4 (≤16S)</button>
+              <button type="button" data-chem="LTO">LTO (≤16S)</button>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:10px">
+            <label for="wizPreset">2. Hücre Kütüphanesi (Hızlı seçim)</label>
+            <select id="wizPreset">
+              <option value="custom">Özel Hücre (Değerleri kendim gireceğim)</option>
+              <option value="aspilsan28" selected>ASPİLSAN INR18650A28 (2800 mAh • NMC • 25A)</option>
+              <option value="30q">Samsung 30Q / Sony VTC6 (3000 mAh • NMC • 15A)</option>
+              <option value="p28a">Molicel P28A 18650 (2800 mAh • NMC • 35A)</option>
+              <option value="p42a">Molicel P42A 21700 (4200 mAh • NMC • 45A)</option>
+              <option value="50s">Samsung 50S 21700 (5000 mAh • NMC • 25A)</option>
+              <option value="lfp32700">LiFePO4 32700 (6000 mAh • LFP • 18A)</option>
+            </select>
+          </div>
+
+          <div class="fgrid cols3" style="margin-bottom:11px">
+            <div class="field">
+              <label for="wizS">Seri Sayısı (S)</label>
+              <input id="wizS" type="number" min="3" max="14" step="1" value="6">
+              <span id="wizSHint" class="hint">NMC için BMS-C1 sınırı: en fazla 14S (≤60 V)</span>
+            </div>
+            <div class="field">
+              <label for="wizP">Paralel Sayısı (P)</label>
+              <input id="wizP" type="number" min="1" max="30" step="1" value="8">
+              <span class="hint">Kapasite ve önerilen akımlar P ile güncellenir</span>
+            </div>
+            <div class="field">
+              <label for="wizMah">Tek Hücre (mAh)</label>
+              <input id="wizMah" type="number" min="300" max="100000" step="50" value="2800">
+              <span class="hint">Örn. 2800 mAh = 2.8 Ah</span>
+            </div>
+          </div>
+
+          <div class="calc-box" style="margin-bottom:12px">
+            <div class="calc-item"><div class="k">Toplam Kapasite</div><div id="calcAh" class="v">22.4 Ah</div></div>
+            <div class="calc-item"><div class="k">Nominal Enerji</div><div id="calcWh" class="v">497 Wh</div></div>
+            <div class="calc-item"><div class="k">Şarj Cihazı Voltajı</div><div id="calcChgV" class="v">25.2 V</div></div>
+            <div class="calc-item"><div class="k">Maks Kesme Paketi</div><div id="calcMaxV" class="v">25.5 V</div></div>
+            <div class="calc-item"><div class="k">Alt Kesme Paketi</div><div id="calcMinV" class="v">18.0 V</div></div>
+          </div>
+
+          <div class="sec-title" style="margin-bottom:8px">3. Voltaj &amp; Akım Limitleri</div>
+          <div class="fgrid" style="margin-bottom:12px">
+            <div class="field"><label for="wizVmax">Hücre Maks Voltaj (V)</label><input id="wizVmax" type="number" step="0.01" min="2.4" max="4.35" value="4.25"></div>
+            <div class="field"><label for="wizVmaxR">Maks Voltaj Reset (V)</label><input id="wizVmaxR" type="number" step="0.01" min="2.2" max="4.25" value="4.10"></div>
+            <div class="field"><label for="wizVmin">Hücre Min Voltaj (V)</label><input id="wizVmin" type="number" step="0.01" min="1.5" max="3.8" value="3.00"></div>
+            <div class="field"><label for="wizVminR">Min Voltaj Reset (V)</label><input id="wizVminR" type="number" step="0.01" min="1.8" max="4.0" value="3.30"></div>
+            <div class="field">
+              <label for="wizIchg">Maks Şarj Akımı (A)</label>
+              <input id="wizIchg" type="number" step="0.5" min="1" max="200" value="11">
+              <span id="hintWizIchg" class="hint"></span>
+            </div>
+            <div class="field">
+              <label for="wizIdis">Maks Deşarj Akımı (A)</label>
+              <input id="wizIdis" type="number" step="1" min="2" max="300" value="84">
+              <span id="hintWizIdis" class="hint"></span>
+            </div>
+            <div class="field span2">
+              <label for="wizIsc">Kısa Devre Kesme Limiti (A)</label>
+              <input id="wizIsc" type="number" step="5" min="10" max="500" value="151">
+              <span id="hintWizIsc" class="hint">BQ76952 SCD basamakları doğrusal değildir; çip en yakın kademeye yuvarlar.</span>
+            </div>
+          </div>
+
+          <div id="wizWarnBanner" class="banner warn" style="margin-bottom:10px"></div>
+          <div id="wizBanner" class="banner" style="margin-bottom:10px"></div>
+          <button id="btnApplyWizard" class="primary full">Paketi BMS'e Uygula &amp; Doğrula</button>
+          <div id="wizDiffWrap"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. KONTROL & AYARLAR ==================== -->
+      <section id="view-settings" class="view">
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">Anahtarlar &amp; Kontrol</div>
+            <button id="btnUnlockCtrl" class="small ghost">Emniyet Kilidini Aç</button>
+          </div>
+          <div id="ctrlLockStatus" class="sub" style="margin-bottom:9px">
+            Sahada yanlışlıkla enerjiyi kesmemek için MOSFET, balans ve kapatma kontrolleri kilitlidir.
+          </div>
+          <div style="display:grid;grid-template-columns:1fr;gap:8px">
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700">Şarj MOSFET (wChgEnable)</div>
+                <div class="sub">Şarj akımı geçiş izni</div>
+              </div>
+              <div class="sw-right">
+                <span id="swChgTxt" class="sw-state st-muted">—</span>
+                <label class="switch"><input id="swChg" type="checkbox" disabled aria-label="Şarj MOSFET"><span class="slider"></span></label>
+              </div>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700">Deşarj MOSFET (wDisEnable)</div>
+                <div class="sub">Yük / çıkış enerjisi izni</div>
+              </div>
+              <div class="sw-right">
+                <span id="swDisTxt" class="sw-state st-muted">—</span>
+                <label class="switch"><input id="swDis" type="checkbox" disabled aria-label="Deşarj MOSFET"><span class="slider"></span></label>
+              </div>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700">Otomatik Hücre Dengeleme (sBalEnable)</div>
+                <div id="swBalSub" class="sub">Firmware desteği algılandığında aktif olur</div>
+              </div>
+              <div class="sw-right">
+                <span id="swBalTxt" class="sw-state st-muted">—</span>
+                <label class="switch"><input id="swBal" type="checkbox" disabled aria-label="Otomatik Hücre Dengeleme"><span class="slider"></span></label>
+              </div>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700">BMS Uyku / Kapatma (Shutdown)</div>
+                <div class="sub">Kartı düşük güç moduna alır; açmak için S1 butonuna basılır</div>
+              </div>
+              <div class="sw-right">
+                <button id="btnShutdown" type="button" class="small danger" disabled>Uyut</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parametre Limitleri -->
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">Parametre Limitleri (Conf)</div>
+            <button id="btnLoadConf" class="small info">BMS'ten Oku</button>
+          </div>
+          <div class="sub" style="margin-bottom:10px">
+            Değiştirdiğin alanlar turuncu çerçevelenir. Yalnızca değişen alanlar gönderilir ve BMS tarafından otomatik Flash'a kaydedilir. (Şönt direnci güvenlik gereği yazılımda kilitlidir.)
+          </div>
+          <div id="setBanner" class="banner" style="margin-bottom:10px"></div>
+
+          <div class="sec-title" style="margin:6px 0 6px;color:var(--em-bright)">Voltaj Korumaları</div>
+          <div class="fgrid">
+            <div class="field"><label>Hücre Aşırı Voltaj (V)</label><input data-conf="sCellOvervoltage_V" type="number" step="0.01"></div>
+            <div class="field"><label>Aşırı Voltaj Reset (V)</label><input data-conf="sCellOvervoltageReset_V" type="number" step="0.01"></div>
+            <div class="field"><label>Aşırı Voltaj Gecikme (ms)</label><input data-conf="sCellOvervoltageDelay_ms" type="number" step="100"></div>
+            <div class="field"><label>Hücre Düşük Voltaj (V)</label><input data-conf="sCellUndervoltage_V" type="number" step="0.01"></div>
+            <div class="field"><label>Düşük Voltaj Reset (V)</label><input data-conf="sCellUndervoltageReset_V" type="number" step="0.01"></div>
+            <div class="field"><label>Düşük Voltaj Gecikme (ms)</label><input data-conf="sCellUndervoltageDelay_ms" type="number" step="100"></div>
+          </div>
+
+          <div class="sec-title" style="margin:14px 0 6px;color:var(--cyan)">Kapasite &amp; Akım Sınırları</div>
+          <div class="fgrid">
+            <div class="field"><label>Nominal Kapasite (Ah)</label><input data-conf="sNominalCapacity_Ah" type="number" step="0.1"></div>
+            <div class="field"><label>Maks Şarj Akımı (A)</label><input data-conf="sChgOvercurrent_A" type="number" step="0.5"><span id="hintSetIchg" class="hint"></span></div>
+            <div class="field"><label>Şarj Akım Gecikme (ms)</label><input data-conf="sChgOvercurrentDelay_ms" type="number" step="10"></div>
+            <div class="field"><label>Maks Deşarj Akımı (A)</label><input data-conf="sDisOvercurrent_A" type="number" step="1"><span id="hintSetIdis" class="hint"></span></div>
+            <div class="field"><label>Deşarj Akım Gecikme (ms)</label><input data-conf="sDisOvercurrentDelay_ms" type="number" step="10"></div>
+            <div class="field"><label>Kısa Devre Limiti (A)</label><input data-conf="sShortCircuitLimit_A" type="number" step="1"><span id="hintSetIsc" class="hint"></span></div>
+            <div class="field"><label>Kısa Devre Gecikme (µs)</label><input data-conf="sShortCircuitDelay_us" type="number" step="15"></div>
+          </div>
+
+          <div class="sec-title" style="margin:14px 0 6px;color:#d8b4fe">Hücre Dengeleme (Balans)</div>
+          <div class="fgrid">
+            <div class="field"><label>Hedef Fark ΔV (mV)</label><input data-conf="sBalTargetVoltageDiff_V" data-scale="1000" type="number" step="1"></div>
+            <div class="field"><label>Dengeleme Başlangıcı (V)</label><input data-conf="sBalMinVoltage_V" type="number" step="0.05"></div>
+            <div class="field"><label>Boşta Bekleme (sn)</label><input data-conf="sBalIdleDelay_s" type="number" step="60"></div>
+            <div class="field"><label>Boşta Maks Akım (A)</label><input data-conf="sBalIdleCurrent_A" type="number" step="0.05"></div>
+          </div>
+
+          <div class="sec-title" style="margin:14px 0 6px;color:#fde68a">Sıcaklık Limitleri (°C)</div>
+          <div class="fgrid">
+            <div class="field"><label>Şarj Maks Sıcaklık (°C)</label><input data-conf="sChgMaxTemp_degC" type="number" step="1"></div>
+            <div class="field"><label>Şarj Min Sıcaklık (°C)</label><input data-conf="sChgMinTemp_degC" type="number" step="1"></div>
+            <div class="field"><label>Deşarj Maks Sıcaklık (°C)</label><input data-conf="sDisMaxTemp_degC" type="number" step="1"></div>
+            <div class="field"><label>Deşarj Min Sıcaklık (°C)</label><input data-conf="sDisMinTemp_degC" type="number" step="1"></div>
+            <div class="field"><label>Sıcaklık Histerezis (°C)</label><input data-conf="sTempLimitHysteresis_degC" type="number" step="0.5"></div>
+          </div>
+
+          <div style="margin-top:14px">
+            <button id="btnSaveConf" class="primary full">Değişiklikleri BMS'e Gönder &amp; Doğrula</button>
+          </div>
+          <div id="setDiffWrap"></div>
+        </div>
+
+        <!-- OCV Eğrisi -->
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">Kayıtlı SoC / OCV Voltaj Eğrisi (21 Nokta)</div>
+            <span id="ocvMeta" class="sub">Veri bekleniyor</span>
+          </div>
+          <canvas id="ocvChart" class="chart"></canvas>
+        </div>
+      </section>
+
+      <!-- ==================== 5. PROFİLLER & GÜNLÜK ==================== -->
+      <section id="view-logs" class="view">
+        <div class="two-col">
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Sistem Günlüğü</div>
+              <button id="btnClearEvents" class="small ghost">Temizle</button>
+            </div>
+            <div id="eventList" class="event-list">
+              <div class="sub">Henüz olay kaydedilmedi.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Kayıtlı Pil Profilleri</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button id="btnExportProfiles" class="small ghost">JSON İndir</button>
+                <button id="btnImportProfiles" class="small ghost">Yükle</button>
+                <input id="fileImportProfiles" type="file" accept=".json" style="display:none">
+              </div>
+            </div>
+            <div class="cmd-row">
+              <input id="profName" type="text" placeholder="Örn: 6S8P Ana Batarya">
+              <button id="btnSaveProfile" class="small primary">Kaydet</button>
+            </div>
+            <div id="profBanner" class="banner" style="margin-bottom:8px"></div>
+            <div id="profList" class="prof-list"></div>
+          </div>
+        </div>
+
+        <!-- Bluetooth / Cihaz Bilgisi & Yedekleme -->
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">DEGZ ShuBatt • Bluetooth LE, Yedek &amp; CSV Kayıt</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <span class="pill" id="csvCountPill">Kayıt: <b id="csvCount">0</b></span>
+              <button id="btnBackupConf" class="small ghost">Conf Yedekle</button>
+              <button id="btnRestoreConf" class="small ghost">Yedekten Yükle</button>
+              <input id="fileRestoreConf" type="file" accept=".json" style="display:none">
+              <button id="btnExportCsv" class="small info">CSV İndir</button>
+              <button id="btnResetStats" class="small danger">Sayaç Sıfırla</button>
+            </div>
+          </div>
+          <div id="devGrid" class="kv-grid"></div>
+          <div class="cap-strip" id="capStrip"></div>
+        </div>
+
+        <!-- Ham ThingSet Konsolu -->
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">ThingSet Ham Konsol &amp; BLE Tanılama</div>
+            <button id="btnClearLog" class="small ghost">Temizle</button>
+          </div>
+          <div class="cmd-row">
+            <span class="sub">Protokol:</span>
+            <select id="protoMode" style="width:auto">
+              <option value="raw" selected>ThingSet Metin (\n)</option>
+              <option value="slip">SLIP (0xC0)</option>
+            </select>
+            <span class="sub">Paket (MTU):</span>
+            <select id="chunkSize" style="width:auto">
+              <option value="20" selected>20 B (Güvenli)</option>
+              <option value="64">64 B (Hızlı)</option>
+              <option value="128">128 B (Hızlı)</option>
+              <option value="200">200 B (Maks)</option>
+            </select>
+            <span class="sub">Yedek Sorgu:</span>
+            <select id="pollInterval" style="width:auto">
+              <option value="1500">1.5 sn</option>
+              <option value="3000" selected>3.0 sn</option>
+              <option value="5000">5.0 sn</option>
+            </select>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;margin-left:auto">
+              <input id="chkAutoReconnect" type="checkbox" checked> Oto-Bağlan
+            </label>
+          </div>
+          <div class="cmd-row">
+            <button type="button" class="xs ghost" data-qcmd="?Meas">?Meas</button>
+            <button type="button" class="xs ghost" data-qcmd="?Conf">?Conf</button>
+            <button type="button" class="xs ghost" data-qcmd="?Device">?Device</button>
+            <button type="button" class="xs ghost" data-qcmd="?Input">?Input</button>
+            <button type="button" class="xs ghost" data-qcmd="?">?</button>
+          </div>
+          <div class="cmd-row">
+            <input id="manualCmd" type="text" placeholder="Örn: ?Meas  veya  ?Conf  veya  =Conf {&quot;sBalMinVoltage_V&quot;:3.8}">
+            <button id="btnSendCmd" class="small primary">Gönder</button>
+          </div>
+          <div id="logBox" class="log">DEGZ ShuBatt Web v3.5 hazır.\n</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Mobil Alt Sekme Çubuğu -->
+<nav class="bnav" id="bottomNav">
+  <button type="button" data-view="view-home" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+    <span>Özet</span>
+  </button>
+  <button type="button" data-view="view-cells">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="16" height="12" rx="2"/><path d="M21 10v4"/><path d="M8 10v4M13 10v4"/></svg>
+    <span>Hücreler</span>
+  </button>
+  <button type="button" data-view="view-wizard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2L12 16.5 5.7 20.8 8 13.6 2 9.2h7.6z"/></svg>
+    <span>Sihirbaz</span>
+  </button>
+  <button type="button" data-view="view-settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Ayarlar</span>
+  </button>
+  <button type="button" data-view="view-logs">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+    <span>Günlük</span>
+  </button>
+</nav>
+
+<!-- Özel Tema Modal -->
+<div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div id="modalTitle" class="modal-title">Onay</div>
+    <div id="modalBody" class="modal-body"></div>
+    <div class="modal-actions">
+      <button id="modalCancel" type="button" class="ghost small">Vazgeç</button>
+      <button id="modalOk" type="button" class="primary small">Onayla</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Bildirimleri -->
+<div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const APP_NAME = 'DEGZ ShuBatt';
+  const APP_VERSION = '3.5';
+  const TS_SERVICE_UUID  = '00000001-5423-4887-9c6a-14ad27bfc06d';
+  const TS_DOWNLINK_UUID = '00000002-5423-4887-9c6a-14ad27bfc06d';
+  const TS_UPLINK_UUID   = '00000003-5423-4887-9c6a-14ad27bfc06d';
+  const SLIP_END = 0xC0, SLIP_ESC = 0xDB, SLIP_ESC_END = 0xDC, SLIP_ESC_ESC = 0xDD;
+  const GAUGE_CIRC = 2 * Math.PI * 58; // 364.42
+  const DEFAULT_SHUNT_OHM = 0.0003;    // BMS-C1 R45: 300 uOhm (WSLP5931L3000FEA)
+  const MAX_HISTORY_PTS = 900;         // ~15 dk (1 sn aralık)
+  const MAX_CSV_ROWS = 10800;
+  const MAX_PERSIST_CSV = 3600;
+
+  // Gerçek TI BQ76952 SCD eşik tablosu (mV, doğrusal DEĞİL!)
+  const BQ_SCD_MV = [10, 20, 40, 60, 80, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500];
+
+  const BMS_ERRORS = [
+    [0,  'Hücre düşük voltaj (pil boş)'],
+    [1,  'Hücre aşırı voltaj'],
+    [2,  'Kısa devre koruması'],
+    [3,  'Deşarj aşırı akım'],
+    [4,  'Şarj aşırı akım'],
+    [5,  'Kopuk hücre kablosu (open wire)'],
+    [6,  'Deşarj düşük sıcaklık'],
+    [7,  'Deşarj aşırı sıcaklık'],
+    [8,  'Şarj düşük sıcaklık'],
+    [9,  'Şarj aşırı sıcaklık'],
+    [10, 'BMS çip aşırı sıcaklık'],
+    [11, 'Hücre arızası (aşırı ΔV)'],
+    [12, 'Deşarj MOSFET beklenmedik kapalı'],
+    [13, 'Şarj MOSFET beklenmedik kapalı'],
+    [14, 'MOSFET aşırı sıcaklık'],
+  ];
+
+  const BMS_STATES = {
+    0: { name: 'OFF',      short: 'KAPALI',      desc: 'Şarj & Deşarj Kapalı',             cls: 'err' },
+    1: { name: 'CHG',      short: 'SADECE ŞARJ', desc: 'Sadece Şarj İzni (Deşarj Kapalı)', cls: 'warn' },
+    2: { name: 'DIS',      short: 'SADECE DEŞ',  desc: 'Sadece Deşarj İzni (Şarj Kapalı)', cls: 'warn' },
+    3: { name: 'NORMAL',   short: 'NORMAL',      desc: 'Şarj & Deşarj Açık',               cls: 'em' },
+    4: { name: 'SHUTDOWN', short: 'UYKU',        desc: 'Uyku / Kapalı',                    cls: 'err' },
+  };
+
+  // LibreSolar/bms-firmware ile hizalı 21 noktalı yedek OCV eğrileri
+  const CHEM_DEFAULTS = {
+    NMC: {
+      maxS: 14, nomV: 3.7, chgV: 4.20, vMax: 4.25, vMaxR: 4.10, vMin: 3.00, vMinR: 3.30, balMin: 3.80, fn: 'xPresetNMC',
+      ocv: [4.198,4.135,4.089,4.056,4.026,3.993,3.962,3.924,3.883,3.858,3.838,3.819,3.803,3.787,3.764,3.745,3.726,3.702,3.684,3.588,2.800],
+    },
+    LFP: {
+      maxS: 16, nomV: 3.2, chgV: 3.60, vMax: 3.65, vMaxR: 3.45, vMin: 2.50, vMinR: 2.90, balMin: 3.35, fn: 'xPresetLFP',
+      ocv: [3.392,3.314,3.309,3.308,3.304,3.296,3.283,3.275,3.271,3.268,3.265,3.264,3.262,3.252,3.240,3.226,3.213,3.190,3.177,3.132,2.833],
+    },
+    LTO: {
+      maxS: 16, nomV: 2.4, chgV: 2.75, vMax: 2.80, vMaxR: 2.65, vMin: 1.80, vMinR: 2.10, balMin: 2.40, fn: 'xPresetLTO',
+      ocv: [2.800,2.710,2.630,2.570,2.525,2.490,2.460,2.435,2.412,2.392,2.374,2.356,2.338,2.320,2.300,2.278,2.252,2.220,2.178,2.115,2.000],
+    },
+  };
+
+  const SOC_21 = [100,95,90,85,80,75,70,65,60,55,50,45,40,35,30,25,20,15,10,5,0];
+
+  const CELL_PRESETS = {
+    aspilsan28: { chem: 'NMC', mah: 2800, chgC: 0.5, disMaxCellA: 15 },
+    '30q':      { chem: 'NMC', mah: 3000, chgC: 0.5, disMaxCellA: 12 },
+    p28a:       { chem: 'NMC', mah: 2800, chgC: 0.7, disMaxCellA: 20 },
+    p42a:       { chem: 'NMC', mah: 4200, chgC: 0.7, disMaxCellA: 25 },
+    '50s':      { chem: 'NMC', mah: 5000, chgC: 0.5, disMaxCellA: 15 },
+    lfp32700:   { chem: 'LFP', mah: 6000, chgC: 0.5, disMaxCellA: 12 },
+  };
+
+  const CONF_LABELS = {
+    sNominalCapacity_Ah: 'Kapasite (Ah)',
+    sCellOvervoltage_V: 'Aşırı Voltaj (V)',
+    sCellOvervoltageReset_V: 'Aşırı Voltaj Reset (V)',
+    sCellOvervoltageDelay_ms: 'Aşırı Voltaj Gecikme (ms)',
+    sCellUndervoltage_V: 'Düşük Voltaj (V)',
+    sCellUndervoltageReset_V: 'Düşük Voltaj Reset (V)',
+    sCellUndervoltageDelay_ms: 'Düşük Voltaj Gecikme (ms)',
+    sChgOvercurrent_A: 'Şarj Akım Limiti (A)',
+    sChgOvercurrentDelay_ms: 'Şarj Akım Gecikme (ms)',
+    sDisOvercurrent_A: 'Deşarj Akım Limiti (A)',
+    sDisOvercurrentDelay_ms: 'Deşarj Akım Gecikme (ms)',
+    sShortCircuitLimit_A: 'Kısa Devre Limiti (A)',
+    sShortCircuitDelay_us: 'Kısa Devre Gecikme (µs)',
+    sBalEnable: 'Balans Aktif',
+    sBalTargetVoltageDiff_V: 'Balans ΔV (V)',
+    sBalMinVoltage_V: 'Balans Başlangıcı (V)',
+    sBalIdleDelay_s: 'Balans Bekleme (sn)',
+    sBalIdleCurrent_A: 'Balans Boşta Akım (A)',
+    sChgMaxTemp_degC: 'Şarj Maks T (°C)',
+    sChgMinTemp_degC: 'Şarj Min T (°C)',
+    sDisMaxTemp_degC: 'Deşarj Maks T (°C)',
+    sDisMinTemp_degC: 'Deşarj Min T (°C)',
+    sTempLimitHysteresis_degC: 'Sıcaklık Histerezis (°C)',
+  };
+
+  const LS_PROFILES_KEY = 'degz_shubatt_profiles_v3';
+  const LS_PROFILES_LEGACY = 'bms_c1_profiles_v2';
+  const LS_PREFS_KEY = 'degz_shubatt_prefs_v3';
+  const LS_EXPECTED_S_LEGACY = 'bms_c1_expected_s_v2';
+  const IDB_NAME = 'degz_shubatt_db_v3';
+  const IDB_STORE = 'session';
+
+  // file:// ile açıldığında manifest CORS uyarısını önle
+  if (location.protocol !== 'file:') {
+    const ml = document.createElement('link');
+    ml.rel = 'manifest';
+    ml.href = './manifest.webmanifest';
+    document.head.appendChild(ml);
+  }
+
+  const $ = id => document.getElementById(id);
+  const enc = new TextEncoder();
+  const dec = new TextDecoder('utf-8', { fatal: false });
+  const isNum = v => typeof v === 'number' && Number.isFinite(v);
+  const hex8 = v => '0x' + ((v >>> 0).toString(16).toUpperCase().padStart(8, '0'));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const nowHHMMSS = () => new Date().toLocaleTimeString('tr-TR', { hour12: false });
+  const csvCell = v => {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+
+  // === Tercihler ===
+  function loadPrefs() {
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(LS_PREFS_KEY) || '{}') || {}; } catch {}
+    if (!p.expectedS) p.expectedS = parseInt(localStorage.getItem(LS_EXPECTED_S_LEGACY) || '0', 10) || 0;
+    return {
+      expectedS: Number(p.expectedS) || 0,
+      autoReconnect: p.autoReconnect !== false,
+      protoMode: p.protoMode === 'slip' ? 'slip' : 'raw',
+      chunkSize: [20, 64, 128, 200].includes(Number(p.chunkSize)) ? Number(p.chunkSize) : 20,
+      pollInterval: [1500, 3000, 5000].includes(Number(p.pollInterval)) ? Number(p.pollInterval) : 3000,
+    };
+  }
+  const prefs = loadPrefs();
+  function savePrefs() {
+    try { localStorage.setItem(LS_PREFS_KEY, JSON.stringify(prefs)); } catch {}
+  }
+
+  // === Durum ===
+  let bleDevice = null, rxChar = null, txChar = null, onRxValueChanged = null;
+  let connected = false, userDisconnect = false, reconnectAttempt = 0, reconnectTimer = null;
+  let pollTimer = null, pollEnabled = true;
+  let ctrlUnlocked = false, wakeLock = null, deferredInstallPrompt = null;
+  let slipBuf = [], slipEsc = false, rawBuf = '';
+  let activeChem = 'NMC';
+  let chartWindowSec = 60, showPowerCurve = false, hoverChartIdx = -1;
+  let lastPersistTs = 0, idbHandle = null;
+
+  // Sıralı FIFO BLE Komut Kuyruğu
+  const cmdQueue = [];
+  let queueBusy = false;
+  let activeCmd = null;
+
+  const state = {
+    meas: {}, conf: {}, device: {}, input: {},
+    lastRx: 0, lastLiveTs: 0, liveCount: 0,
+    lastValidStackV: null,
+    expectedS: prefs.expectedS,
+    stats: resetStatsObj(),
+    irEst: [], packIrEst: null, prevSample: null,
+    prevBmsState: null, prevErrFlags: null, prevBalMask: null,
+    events: [], history: [], csvRows: [], lastChartTs: 0,
+    activeCellsMeta: { active: [], trimmedCount: 0, interiorZeroIndices: [], allZeroFault: false },
+  };
+
+  function resetStatsObj() {
+    return {
+      sumI: 0, countI: 0, weightedISum: 0, weightedDurS: 0,
+      rollI: [], peakChgA: 0, peakDisA: 0,
+      disAh: 0, chgAh: 0, disWh: 0, chgWh: 0, lastTs: 0,
+    };
+  }
+
+  // === Toast & Özel Modal ===
+  function toast(msg, level = 'ok') {
+    const el = document.createElement('div');
+    el.className = 'toast' + (level === 'warn' ? ' warn' : (level === 'err' ? ' err' : ''));
+    el.textContent = msg;
+    $('toastWrap').appendChild(el);
+    setTimeout(() => { el.remove(); }, 3400);
+  }
+
+  let modalResolve = null;
+  function openModal({ title, body, okText = 'Onayla', cancelText = 'Vazgeç', okClass = 'primary', hideCancel = false }) {
+    if (modalResolve) { modalResolve(false); modalResolve = null; }
+    $('modalTitle').textContent = title;
+    $('modalBody').textContent = body;
+    $('modalOk').textContent = okText;
+    $('modalOk').className = `${okClass} small`;
+    $('modalCancel').textContent = cancelText;
+    $('modalCancel').style.display = hideCancel ? 'none' : '';
+    $('modalBackdrop').classList.add('show');
+    return new Promise(resolve => { modalResolve = resolve; $('modalOk').focus(); });
+  }
+  function closeModal(val) {
+    $('modalBackdrop').classList.remove('show');
+    if (modalResolve) { const r = modalResolve; modalResolve = null; r(val); }
+  }
+  $('modalOk').addEventListener('click', () => closeModal(true));
+  $('modalCancel').addEventListener('click', () => closeModal(false));
+  $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) closeModal(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modalBackdrop').classList.contains('show')) closeModal(false); });
+
+  const uiConfirm = (body, title = APP_NAME + ' Onay', okClass = 'primary', okText = 'Onayla') =>
+    openModal({ title, body, okClass, okText });
+  const uiAlert = (body, title = APP_NAME) =>
+    openModal({ title, body, okText: 'Tamam', hideCancel: true });
+
+  // === IndexedDB Kalıcı Oturum Kaydı (CSV satırları dahil) ===
+  function openIdb() {
+    if (!('indexedDB' in window)) return Promise.resolve(null);
+    return new Promise(resolve => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+  }
+
+  async function saveSessionNow() {
+    const payload = {
+      stats: { ...state.stats, lastTs: 0 },
+      history: state.history.slice(-MAX_HISTORY_PTS),
+      csvRows: state.csvRows.slice(-MAX_PERSIST_CSV),
+      events: state.events.slice(0, 80),
+      packIrEst: state.packIrEst,
+      savedAt: Date.now(),
+    };
+    if (idbHandle) {
+      try {
+        const tx = idbHandle.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(payload, 'latest');
+        return;
+      } catch {}
+    }
+    try {
+      localStorage.setItem('degz_shubatt_session_fb', JSON.stringify({
+        stats: payload.stats,
+        history: payload.history.slice(-180),
+        events: payload.events.slice(0, 40),
+        packIrEst: payload.packIrEst,
+        savedAt: payload.savedAt,
+      }));
+    } catch {}
+  }
+
+  function schedulePersist() {
+    const now = Date.now();
+    if (now - lastPersistTs >= 5000) {
+      lastPersistTs = now;
+      saveSessionNow();
+    }
+  }
+
+  async function loadPersistedSession() {
+    idbHandle = await openIdb();
+    let saved = null;
+    if (idbHandle) {
+      saved = await new Promise(resolve => {
+        try {
+          const tx = idbHandle.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('latest');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+    if (!saved) {
+      try { saved = JSON.parse(localStorage.getItem('degz_shubatt_session_fb') || 'null'); } catch {}
+    }
+    if (!saved || typeof saved !== 'object') return;
+    if (saved.stats && typeof saved.stats === 'object') {
+      state.stats = { ...resetStatsObj(), ...saved.stats, lastTs: 0 };
+      if (!Array.isArray(state.stats.rollI)) state.stats.rollI = [];
+    }
+    if (Array.isArray(saved.history)) state.history = saved.history.slice(-MAX_HISTORY_PTS);
+    if (Array.isArray(saved.csvRows)) state.csvRows = saved.csvRows.slice(-MAX_CSV_ROWS);
+    if (Array.isArray(saved.events)) state.events = saved.events.slice(0, 80);
+    if (isNum(saved.packIrEst)) state.packIrEst = saved.packIrEst;
+    $('persistBadge').textContent = state.history.length ? `KALICI (${state.history.length})` : 'KALICI';
+  }
+
+  window.addEventListener('beforeunload', () => saveSessionNow());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveSessionNow(); });
+
+  // === Günlük & Banner ===
+  function logLine(msg) {
+    const box = $('logBox');
+    box.textContent += `[${nowHHMMSS()}] ${msg}\n`;
+    if (box.textContent.length > 48000) box.textContent = box.textContent.slice(-36000);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function addEvent(text, level = 'info') {
+    state.events.unshift({ time: nowHHMMSS().slice(0, 5), text: String(text), level });
+    if (state.events.length > 100) state.events.pop();
+    renderEvents();
+    schedulePersist();
+  }
+
+  function renderEvents() {
+    const el = $('eventList');
+    if (!state.events.length) { el.innerHTML = '<div class="sub">Henüz olay kaydedilmedi.</div>'; return; }
+    el.innerHTML = '';
+    state.events.forEach(ev => {
+      const row = document.createElement('div');
+      row.className = 'ev-item ' + (ev.level === 'err' ? 'err' : (ev.level === 'warn' ? 'warn' : 'info'));
+      const t = document.createElement('span'); t.className = 'ev-time'; t.textContent = ev.time;
+      const m = document.createElement('span'); m.textContent = ev.text;
+      row.append(t, m);
+      el.appendChild(row);
+    });
+  }
+
+  function setBanner(id, cls, text, action = null) {
+    const el = $(id); if (!el) return;
+    el.innerHTML = '';
+    if (!text) { el.className = 'banner'; return; }
+    el.className = `banner show ${cls}`;
+    const sp = document.createElement('span');
+    sp.textContent = text;
+    el.appendChild(sp);
+    if (action && action.label && typeof action.onClick === 'function') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'xs ' + (action.cls || 'ghost');
+      b.textContent = action.label;
+      b.addEventListener('click', action.onClick);
+      el.appendChild(b);
+    }
+  }
+
+  // === Navigasyon ===
+  function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === viewId));
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
+    if (viewId === 'view-home') { drawChart(); drawSparks(); }
+    if (viewId === 'view-cells') renderCellsAndTemps();
+    if (viewId === 'view-settings') { populateSettingsForm(false); drawOcvChart(); updateHardwareHints(); }
+    if (viewId === 'view-logs') { renderProfiles(); renderEvents(); renderCapabilities(); }
+  }
+  document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+  $('btnGoCtrl').addEventListener('click', () => switchView('view-settings'));
+
+  // === Gerçek BQ76952 Donanım Kademeleri ===
+  function getShuntOhm() {
+    const sr = state.conf.sShuntResistance_Ohm;
+    if (isNum(sr) && sr > 0.00005 && sr < 0.05) return sr;
+    return DEFAULT_SHUNT_OHM;
+  }
+
+  function snapBqOccOcd(reqA, shuntOhm = getShuntOhm()) {
+    const stepA = 2.0 / (shuntOhm * 1000); // 2mV / R_shunt
+    const minMv = 2, maxMv = 200;
+    const reqMv = Math.max(minMv, Math.min(maxMv, reqA * shuntOhm * 1000));
+    const idx = Math.round(reqMv / 2);
+    const mv = Math.max(minMv, Math.min(maxMv, idx * 2));
+    const loMv = Math.max(minMv, Math.floor(reqMv / 2) * 2);
+    const hiMv = Math.min(maxMv, Math.ceil(reqMv / 2) * 2);
+    return {
+      actualA: +(mv / (shuntOhm * 1000)).toFixed(1),
+      mv, stepA: +stepA.toFixed(2),
+      lowA: +(loMv / (shuntOhm * 1000)).toFixed(1),
+      highA: +(hiMv / (shuntOhm * 1000)).toFixed(1),
+    };
+  }
+
+  function snapBqScd(reqA, shuntOhm = getShuntOhm()) {
+    const reqMv = reqA * shuntOhm * 1000;
+    let bestMv = BQ_SCD_MV[0], bestDiff = Math.abs(reqMv - bestMv);
+    let loMv = BQ_SCD_MV[0], hiMv = BQ_SCD_MV[BQ_SCD_MV.length - 1];
+    for (const mv of BQ_SCD_MV) {
+      const diff = Math.abs(reqMv - mv);
+      if (diff < bestDiff) { bestDiff = diff; bestMv = mv; }
+      if (mv <= reqMv) loMv = mv;
+    }
+    hiMv = BQ_SCD_MV.find(mv => mv >= reqMv) ?? BQ_SCD_MV[BQ_SCD_MV.length - 1];
+    const toA = mv => +(mv / (shuntOhm * 1000)).toFixed(1);
+    return { actualA: toA(bestMv), mv: bestMv, lowA: toA(loMv), lowMv: loMv, highA: toA(hiMv), highMv: hiMv };
+  }
+
+  function updateHintEl(id, reqVal, type) {
+    const el = $(id); if (!el) return;
+    if (!isNum(reqVal) || reqVal <= 0) { el.textContent = ''; el.className = 'hint'; return; }
+    const sh = getShuntOhm(), shUohm = Math.round(sh * 1e6);
+    if (type === 'scd') {
+      const s = snapBqScd(reqVal, sh);
+      const exact = Math.abs(s.actualA - reqVal) < 0.2;
+      el.textContent = exact
+        ? `BQ76952 (${shUohm} µΩ): tam kademe ${s.actualA} A (${s.mv} mV)`
+        : `BQ76952 (${shUohm} µΩ): en yakın ${s.actualA} A (${s.mv} mV) [alt: ${s.lowA} A / üst: ${s.highA} A]`;
+      el.className = 'hint ' + (reqVal > 200 ? 'warn' : (exact ? 'em' : ''));
+    } else {
+      const s = snapBqOccOcd(reqVal, sh);
+      const exact = Math.abs(s.actualA - reqVal) < 0.25;
+      el.textContent = exact
+        ? `BQ76952 (${shUohm} µΩ): tam kademe ${s.actualA} A (${s.mv} mV)`
+        : `BQ76952 (${shUohm} µΩ): en yakın ${s.actualA} A (${s.mv} mV) [adım ≈ ${s.stepA} A]`;
+      el.className = 'hint ' + (type === 'dis' && reqVal > 100 ? 'warn' : (exact ? 'em' : ''));
+    }
+  }
+
+  function updateHardwareHints() {
+    updateHintEl('hintWizIchg', parseFloat($('wizIchg').value), 'chg');
+    updateHintEl('hintWizIdis', parseFloat($('wizIdis').value), 'dis');
+    updateHintEl('hintWizIsc', parseFloat($('wizIsc').value), 'scd');
+
+    const getSetVal = k => {
+      const inp = document.querySelector(`[data-conf="${k}"]`);
+      return inp ? parseFloat(inp.value) : NaN;
+    };
+    updateHintEl('hintSetIchg', getSetVal('sChgOvercurrent_A'), 'chg');
+    updateHintEl('hintSetIdis', getSetVal('sDisOvercurrent_A'), 'dis');
+    updateHintEl('hintSetIsc', getSetVal('sShortCircuitLimit_A'), 'scd');
+  }
+
+  // === Aktif Hücre Filtreleme ===
+  function getActiveCells(rawArr) {
+    if (!Array.isArray(rawArr) || !rawArr.length) {
+      return { active: [], trimmedCount: 0, interiorZeroIndices: [], allZeroFault: false };
+    }
+    let lastValid = rawArr.length - 1;
+    while (lastValid >= 0 && (!isNum(rawArr[lastValid]) || Math.abs(rawArr[lastValid]) < 0.05)) {
+      lastValid--;
+    }
+    if (lastValid < 0) {
+      return { active: [], trimmedCount: rawArr.length, interiorZeroIndices: [], allZeroFault: true };
+    }
+    const active = rawArr.slice(0, lastValid + 1);
+    const trimmedCount = rawArr.length - active.length;
+    const interiorZeroIndices = [];
+    active.forEach((v, idx) => {
+      if (!isNum(v) || Math.abs(v) < 0.05) interiorZeroIndices.push(idx);
+    });
+    return { active, trimmedCount, interiorZeroIndices, allZeroFault: false };
+  }
+
+  function getTemperatureEntries(m) {
+    const items = [];
+    const valid = t => isNum(t) && t > -100 && t < 200;
+    if (Array.isArray(m.rCellTemps_degC) && m.rCellTemps_degC.length) {
+      m.rCellTemps_degC.forEach((t, i) => { if (valid(t)) items.push([`NTC ${i + 1}`, t, 'ntc']); });
+    } else if (valid(m.rBatTemp_degC)) {
+      items.push(['Batarya (NTC)', m.rBatTemp_degC, 'ntc']);
+    }
+    if (valid(m.rICTemp_degC)) items.push(['BMS Çip', m.rICTemp_degC, 'ic']);
+    if (valid(m.rMOSFETTemp_degC)) items.push(['MOSFET', m.rMOSFETTemp_degC, 'mos']);
+    if (valid(m.rShuntTemp_degC)) items.push(['Şönt', m.rShuntTemp_degC, 'shunt']);
+    return items;
+  }
+
+  // === Geçerli OCV Çiftleri (sıralı + geçersiz elemanlar elenmiş) ===
+  function getCleanOcvPairs() {
+    const ocv = state.conf.sOcvPoints_V;
+    const soc = state.conf.sSocPoints_pct;
+    if (!Array.isArray(ocv) || !Array.isArray(soc) || ocv.length < 2 || ocv.length !== soc.length) return [];
+    const pairs = [];
+    for (let i = 0; i < ocv.length; i++) {
+      if (isNum(ocv[i]) && ocv[i] > 0.1 && isNum(soc[i]) && soc[i] >= 0 && soc[i] <= 100) {
+        pairs.push([ocv[i], soc[i]]);
+      }
+    }
+    return pairs;
+  }
+
+  // === Hücre Voltajından % Hesabı (?Conf yoksa null döner, sahte NMC tahmini yapmaz!) ===
+  function cellPctFromVoltage(v) {
+    if (!isNum(v) || v < 0.05) return null;
+    const rawPairs = getCleanOcvPairs();
+    if (rawPairs.length >= 2) {
+      const pairs = [...rawPairs].sort((a, b) => a[0] - b[0]);
+      if (v <= pairs[0][0]) return Math.round(pairs[0][1]);
+      if (v >= pairs[pairs.length - 1][0]) return Math.round(pairs[pairs.length - 1][1]);
+      for (let i = 1; i < pairs.length; i++) {
+        if (v <= pairs[i][0]) {
+          const [v0, s0] = pairs[i - 1], [v1, s1] = pairs[i];
+          const t = (v - v0) / Math.max(0.0001, v1 - v0);
+          return Math.round(s0 + t * (s1 - s0));
+        }
+      }
+    }
+    const uv = state.conf.sCellUndervoltage_V;
+    const ov = state.conf.sCellOvervoltage_V;
+    if (isNum(uv) && isNum(ov) && ov > uv + 0.3) {
+      const hi = ov > 3.9 ? Math.min(ov, 4.2) : (ov > 3.1 ? Math.min(ov, 3.55) : Math.min(ov, 2.75));
+      return Math.round(Math.max(0, Math.min(100, ((v - uv) / Math.max(0.2, hi - uv)) * 100)));
+    }
+    return null;
+  }
+
+  // === SLIP / Metin Çerçeveleme ===
+  function slipEncode(bytes) {
+    const out = [SLIP_END];
+    for (const b of bytes) {
+      if (b === SLIP_END) out.push(SLIP_ESC, SLIP_ESC_END);
+      else if (b === SLIP_ESC) out.push(SLIP_ESC, SLIP_ESC_ESC);
+      else out.push(b);
+    }
+    out.push(SLIP_END);
+    return new Uint8Array(out);
+  }
+
+  function drainRawBuf() {
+    while (rawBuf.length > 0) {
+      const gluedLive = rawBuf.match(/^(:[0-9A-Fa-f]{2}[^\r\n{]*?)(#mLive\b)/);
+      if (gluedLive) {
+        const prefix = gluedLive[1].trim();
+        rawBuf = rawBuf.slice(gluedLive[1].length);
+        if (prefix) handleTextMessage(prefix);
+        continue;
+      }
+
+      const nlIdx = rawBuf.indexOf('\n');
+      let inStr = false, esc = false, depth = 0, objStart = -1, objEnd = -1;
+      const limit = nlIdx === -1 ? rawBuf.length : nlIdx;
+      for (let i = 0; i < limit; i++) {
+        const ch = rawBuf[i];
+        if (inStr) {
+          if (esc) esc = false;
+          else if (ch === '\\') esc = true;
+          else if (ch === '"') inStr = false;
+        } else {
+          if (ch === '"') inStr = true;
+          else if (ch === '{') { if (depth === 0) objStart = i; depth++; }
+          else if (ch === '}' && depth > 0) {
+            depth--;
+            if (depth === 0 && objStart !== -1) { objEnd = i; break; }
+          }
+        }
+      }
+      if (objEnd !== -1) {
+        const frame = rawBuf.slice(0, objEnd + 1).trim();
+        rawBuf = rawBuf.slice(objEnd + 1);
+        if (frame) handleTextMessage(frame);
+        continue;
+      }
+      if (nlIdx !== -1) {
+        const line = rawBuf.slice(0, nlIdx).trim();
+        rawBuf = rawBuf.slice(nlIdx + 1);
+        if (line) handleTextMessage(line);
+        continue;
+      }
+      break;
+    }
+    if (rawBuf.length > 8192) rawBuf = '';
+  }
+
+  function onBleChunk(u8) {
+    if ($('protoMode').value === 'raw') {
+      rawBuf += dec.decode(u8, { stream: true });
+      drainRawBuf();
+      return;
+    }
+    for (const b of u8) {
+      if (b === SLIP_END) {
+        if (slipBuf.length > 0) {
+          const txt = dec.decode(new Uint8Array(slipBuf)).replace(/\0/g, '').trim();
+          slipBuf = []; slipEsc = false;
+          if (txt) handleTextMessage(txt);
+        }
+      } else if (slipEsc) {
+        if (b === SLIP_ESC_END) slipBuf.push(SLIP_END);
+        else if (b === SLIP_ESC_ESC) slipBuf.push(SLIP_ESC);
+        else slipBuf.push(b);
+        slipEsc = false;
+      } else if (b === SLIP_ESC) slipEsc = true;
+      else slipBuf.push(b);
+      if (slipBuf.length > 8192) { slipBuf = []; slipEsc = false; }
+    }
+  }
+
+  function handleTextMessage(raw) {
+    const clean = raw.replace(/\0/g, '').trim();
+    if (!clean) return;
+    logLine('RX: ' + (clean.length > 2000 ? clean.slice(0, 2000) + '…' : clean));
+
+    const isLive = clean.includes('#mLive');
+    const objStart = clean.indexOf('{');
+    let parsed = null;
+    if (objStart !== -1) {
+      try {
+        const maybe = JSON.parse(clean.slice(objStart));
+        if (maybe && typeof maybe === 'object' && !Array.isArray(maybe)) parsed = maybe;
+      } catch (err) {
+        logLine('JSON Hatası: ' + err.message);
+      }
+    }
+
+    // Yalnızca geçerli JSON parse edildiğinde canlı akış sayacını güncelle
+    if (isLive && parsed) {
+      state.lastLiveTs = Date.now();
+      state.liveCount++;
+      $('sideLiveCnt').textContent = `Canlı akış (#mLive): ${state.liveCount}`;
+    }
+
+    if (parsed) ingestObject(parsed);
+
+    if (clean.startsWith(':')) {
+      const code = clean.slice(1, 3).toUpperCase();
+      if (activeCmd) {
+        const isErr = !code.startsWith('8');
+        const expected = activeCmd.expectCode; // '85' (read) | '84' (write/exec) | null
+        if (!expected || isErr || code === expected) {
+          activeCmd.finish({ ok: code.startsWith('8'), code, raw: clean, data: parsed });
+        } else {
+          logLine(`(Komut dışı :${code} yanıtı ayrıştırıldı; beklenen :${expected})`);
+        }
+      } else {
+        logLine(`(Beklenmeyen / gecikmiş yanıt yoksayıldı: :${code})`);
+      }
+    }
+  }
+
+  function ingestObject(obj) {
+    let gotMeas = false, gotConf = false;
+    const visit = o => {
+      for (const [k, v] of Object.entries(o)) {
+        if (v && typeof v === 'object' && !Array.isArray(v)) visit(v);
+        else if (k.startsWith('r')) { state.meas[k] = v; gotMeas = true; }
+        else if (k.startsWith('s')) { state.conf[k] = v; gotConf = true; }
+        else if (k.startsWith('c')) state.device[k] = v;
+        else if (k.startsWith('w')) state.input[k] = v;
+      }
+    };
+    visit(obj);
+    state.lastRx = Date.now();
+    if (gotMeas) processMeasSample();
+    if (gotConf) { populateSettingsForm(false); drawOcvChart(); updateHardwareHints(); }
+    renderAll();
+  }
+
+  function processMeasSample() {
+    const now = Date.now();
+    const m = state.meas, s = state.stats;
+    const I = m.rPackCurrent_A, V = m.rStackVoltage_V;
+    if (isNum(V) && V > 0.5) state.lastValidStackV = V;
+    const vForEnergy = isNum(V) && V > 0.5 ? V : state.lastValidStackV;
+
+    const meta = getActiveCells(m.rCellVoltages_V);
+    state.activeCellsMeta = meta;
+    const cells = meta.active;
+
+    if (isNum(m.rBmsState) && m.rBmsState !== state.prevBmsState) {
+      const prev = BMS_STATES[state.prevBmsState]?.short || BMS_STATES[state.prevBmsState]?.name;
+      const cur = BMS_STATES[m.rBmsState]?.short || `#${m.rBmsState}`;
+      addEvent(prev ? `BMS durumu değişti: ${prev} → ${cur}` : `BMS durumu: ${cur}`, m.rBmsState === 3 ? 'info' : 'warn');
+      state.prevBmsState = m.rBmsState;
+    }
+    if (isNum(m.rErrorFlags) && m.rErrorFlags !== state.prevErrFlags) {
+      const ef = m.rErrorFlags >>> 0;
+      if (ef === 0 && state.prevErrFlags !== null) addEvent('Tüm koruma bayrakları temizlendi.', 'info');
+      else if (ef !== 0) {
+        const names = BMS_ERRORS.filter(([b]) => (ef >>> b) & 1).map(([, l]) => l);
+        addEvent(`Koruma tetiklendi: ${names.join(', ') || hex8(ef)}`, 'err');
+      }
+      state.prevErrFlags = m.rErrorFlags;
+    }
+    if (isNum(m.rBalancingStatus) && m.rBalancingStatus !== state.prevBalMask) {
+      const bm = m.rBalancingStatus >>> 0;
+      const maxBits = Math.max(cells.length, 16);
+      if (bm > 0) {
+        const ids = []; for (let i = 0; i < maxBits; i++) if ((bm >>> i) & 1) ids.push('H' + (i + 1));
+        addEvent(`Hücre dengeleme aktif (${ids.join(', ')})`, 'info');
+      } else if (state.prevBalMask > 0) {
+        addEvent('Hücre dengeleme durdu.', 'info');
+      }
+      state.prevBalMask = m.rBalancingStatus;
+    }
+
+    // Hücre & paket iç direnci tahmini (ΔV / ΔI)
+    if (isNum(I) && cells.length > 0 && meta.interiorZeroIndices.length === 0) {
+      if (state.prevSample && (now - state.prevSample.ts) <= 4500 && state.prevSample.cells.length === cells.length) {
+        const dI = I - state.prevSample.I;
+        if (Math.abs(dI) >= 1.5) {
+          let sumCellMohm = 0, validCnt = 0;
+          cells.forEach((v, idx) => {
+            const mohm = ((v - state.prevSample.cells[idx]) / dI) * 1000;
+            if (mohm > 0.5 && mohm < 250) {
+              state.irEst[idx] = isNum(state.irEst[idx]) ? (state.irEst[idx] * 0.7 + mohm * 0.3) : mohm;
+              sumCellMohm += mohm; validCnt++;
+            }
+          });
+          if (validCnt === cells.length) {
+            state.packIrEst = isNum(state.packIrEst) ? (state.packIrEst * 0.7 + sumCellMohm * 0.3) : sumCellMohm;
+          }
+        }
+      }
+      state.prevSample = { ts: now, I, cells: [...cells] };
+    }
+
+    if (isNum(I)) {
+      s.sumI += I; s.countI += 1;
+      s.rollI.push(I); if (s.rollI.length > 10) s.rollI.shift();
+      if (I > s.peakChgA) s.peakChgA = I;
+      if (I < s.peakDisA) s.peakDisA = I;
+      if (s.lastTs > 0) {
+        const dt = (now - s.lastTs) / 1000;
+        if (dt > 0 && dt <= 10) {
+          s.weightedISum += I * dt;
+          s.weightedDurS += dt;
+          const dAh = I * (dt / 3600);
+          const dWh = isNum(vForEnergy) ? (vForEnergy * I * (dt / 3600)) : 0;
+          if (I >= 0) { s.chgAh += dAh; s.chgWh += dWh; }
+          else { s.disAh += -dAh; s.disWh += -dWh; }
+        }
+      }
+      s.lastTs = now;
+    }
+
+    if (now - state.lastChartTs >= 750) {
+      state.lastChartTs = now;
+      if (isNum(I) || isNum(vForEnergy)) {
+        const ii = isNum(I) ? I : 0, vv = isNum(vForEnergy) ? vForEnergy : 0;
+        state.history.push({ t: now, i: ii, v: vv, w: vv * ii });
+        if (state.history.length > MAX_HISTORY_PTS) state.history.shift();
+        hoverChartIdx = -1;
+      }
+      state.csvRows.push({
+        ts: new Date(now).toISOString(),
+        stackV: m.rStackVoltage_V, packV: m.rPackVoltage_V,
+        currA: m.rPackCurrent_A, soc: m.rSOC_pct, bmsState: m.rBmsState,
+        errHex: isNum(m.rErrorFlags) ? hex8(m.rErrorFlags) : '',
+        balHex: isNum(m.rBalancingStatus) ? hex8(m.rBalancingStatus) : '',
+        cellTemps: Array.isArray(m.rCellTemps_degC) ? m.rCellTemps_degC.join('|') : (isNum(m.rBatTemp_degC) ? m.rBatTemp_degC : ''),
+        icT: m.rICTemp_degC, mosT: m.rMOSFETTemp_degC, shuntT: m.rShuntTemp_degC,
+        cells: cells.join('|'),
+      });
+      if (state.csvRows.length > MAX_CSV_ROWS) state.csvRows.shift();
+      schedulePersist();
+    }
+  }
+
+  // === BLE Yazma & Sıralı FIFO Kuyruk ===
+  async function writeBlePayload(payload, label) {
+    if (!connected || !txChar) throw new Error('Bağlı değil');
+    const chunkSz = Number($('chunkSize').value) || 20;
+    const preferNoResp = chunkSz > 20 && !!txChar.properties.writeWithoutResponse;
+    if (label) logLine('TX: ' + label);
+    for (let off = 0; off < payload.length; off += chunkSz) {
+      const chunk = payload.slice(off, off + chunkSz);
+      if (preferNoResp && typeof txChar.writeValueWithoutResponse === 'function') {
+        await txChar.writeValueWithoutResponse(chunk);
+      } else if (txChar.properties.write && typeof txChar.writeValueWithResponse === 'function') {
+        await txChar.writeValueWithResponse(chunk);
+      } else if (txChar.properties.writeWithoutResponse && typeof txChar.writeValueWithoutResponse === 'function') {
+        await txChar.writeValueWithoutResponse(chunk);
+      } else {
+        await txChar.writeValue(chunk);
+      }
+    }
+  }
+
+  function updateQueueInfo() {
+    const n = cmdQueue.length + (queueBusy ? 1 : 0);
+    $('sideQueueInfo').textContent = n ? `BLE kuyruk: ${n} iş` : 'BLE kuyruk: boş';
+  }
+
+  function expectedCodeForCmd(cmd) {
+    if (cmd.startsWith('?')) return '85';
+    if (cmd.startsWith('=') || cmd.startsWith('!')) return '84';
+    return null;
+  }
+
+  function enqueueCmd(cmd, { waitResp = true, timeoutMs = 3500, retries = 0 } = {}) {
+    if (!connected) {
+      logLine('TX atlandı (bağlı değil): ' + cmd);
+      return Promise.resolve({ ok: false, code: 'NC', raw: 'Bağlı değil' });
+    }
+    return new Promise(resolve => {
+      cmdQueue.push({ cmd, waitResp, timeoutMs, retries, resolve });
+      updateQueueInfo();
+      processCmdQueue();
+    });
+  }
+
+  async function processCmdQueue() {
+    if (queueBusy) return;
+    queueBusy = true;
+    while (cmdQueue.length > 0) {
+      updateQueueInfo();
+      const job = cmdQueue.shift();
+      if (!connected) { job.resolve({ ok: false, code: 'NC', raw: 'Bağlantı kesildi' }); continue; }
+
+      let attempt = 0, result = null;
+      const isRead = job.cmd.startsWith('?');
+      const maxAttempts = isRead ? (1 + job.retries) : 1;
+      const expectCode = expectedCodeForCmd(job.cmd);
+
+      while (attempt < maxAttempts) {
+        attempt++;
+        const payload = $('protoMode').value === 'slip'
+          ? slipEncode(enc.encode(job.cmd))
+          : enc.encode(job.cmd + '\n');
+
+        if (!job.waitResp) {
+          try { await writeBlePayload(payload, job.cmd); result = { ok: true, code: 'SENT', raw: '' }; }
+          catch (err) { logLine('TX hatası: ' + err.message); result = { ok: false, code: 'TX', raw: err.message }; }
+          break;
+        }
+
+        result = await new Promise(async res => {
+          let settled = false;
+          const finish = obj => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (activeCmd === handle) activeCmd = null;
+            res(obj);
+          };
+          const handle = { finish, cmd: job.cmd, expectCode };
+          const timer = setTimeout(() => finish({ ok: false, code: 'TO', raw: 'Zaman aşımı' }), job.timeoutMs);
+          activeCmd = handle;
+          try {
+            await writeBlePayload(payload, attempt > 1 ? `${job.cmd} (tekrar ${attempt})` : job.cmd);
+          } catch (err) {
+            logLine('TX hatası: ' + err.message);
+            finish({ ok: false, code: 'TX', raw: err.message });
+          }
+        });
+
+        if (result.ok || result.code !== 'TO') break;
+        await sleep(220);
+      }
+      job.resolve(result);
+      await sleep(70);
+    }
+    queueBusy = false;
+    activeCmd = null;
+    updateQueueInfo();
+  }
+
+  const sendCmdRaw = cmd => enqueueCmd(cmd, { waitResp: false });
+  const sendCmdWait = (cmd, timeoutMs = 4000, retries = 0) => enqueueCmd(cmd, { waitResp: true, timeoutMs, retries });
+
+  async function writeConfChunked(patch) {
+    const entries = Object.entries(patch);
+    for (let i = 0; i < entries.length; i += 4) {
+      const sub = Object.fromEntries(entries.slice(i, i + 4));
+      const res = await sendCmdWait(`=Conf ${JSON.stringify(sub)}`, 4000, 0);
+      if (!res.ok) return { ok: false, failed: res };
+      await sleep(200);
+    }
+    return { ok: true };
+  }
+
+  function validateConfSafety(cfg, { chem = null, S = null } = {}) {
+    const errs = [], warns = [];
+    const vmax = cfg.sCellOvervoltage_V ?? state.conf.sCellOvervoltage_V;
+    const vmaxR = cfg.sCellOvervoltageReset_V ?? state.conf.sCellOvervoltageReset_V;
+    const vmin = cfg.sCellUndervoltage_V ?? state.conf.sCellUndervoltage_V;
+    const vminR = cfg.sCellUndervoltageReset_V ?? state.conf.sCellUndervoltageReset_V;
+    const ichg = cfg.sChgOvercurrent_A ?? state.conf.sChgOvercurrent_A;
+    const idis = cfg.sDisOvercurrent_A ?? state.conf.sDisOvercurrent_A;
+    const isc = cfg.sShortCircuitLimit_A ?? state.conf.sShortCircuitLimit_A;
+    const cap = cfg.sNominalCapacity_Ah ?? state.conf.sNominalCapacity_Ah;
+    const balMin = cfg.sBalMinVoltage_V ?? state.conf.sBalMinVoltage_V;
+    const balDiff = cfg.sBalTargetVoltageDiff_V ?? state.conf.sBalTargetVoltageDiff_V;
+    const cMaxT = cfg.sChgMaxTemp_degC ?? state.conf.sChgMaxTemp_degC;
+    const cMinT = cfg.sChgMinTemp_degC ?? state.conf.sChgMinTemp_degC;
+    const dMaxT = cfg.sDisMaxTemp_degC ?? state.conf.sDisMaxTemp_degC;
+    const dMinT = cfg.sDisMinTemp_degC ?? state.conf.sDisMinTemp_degC;
+    const tHyst = cfg.sTempLimitHysteresis_degC ?? state.conf.sTempLimitHysteresis_degC;
+
+    if (chem && isNum(S)) {
+      const limS = CHEM_DEFAULTS[chem]?.maxS || 16;
+      if (S > limS) errs.push(`${chem} için BMS-C1 (60 V sınırı) en fazla ${limS}S destekler! Seçilen: ${S}S.`);
+      if (isNum(vmax) && S * vmax > 60.5) errs.push(`Toplam kesme voltajı ${(S * vmax).toFixed(1)} V > 60 V donanım sınırını aşıyor.`);
+      else if (isNum(vmax) && S * vmax > 58.8) warns.push(`Toplam kesme voltajı ${(S * vmax).toFixed(1)} V ile 60 V sınırına çok yakın (IPT012N08N5 80 V / SMCJ70A marjını gözet).`);
+    }
+    if (isNum(cap) && (cap <= 0 || cap > 2000)) errs.push('Kapasite 0–2000 Ah aralığında olmalı.');
+    if (isNum(vmax) && (vmax < 2.2 || vmax > 4.35)) errs.push('Aşırı voltaj 2.20–4.35 V dışında olamaz.');
+    if (isNum(vmin) && (vmin < 1.5 || vmin > 3.8)) errs.push('Düşük voltaj 1.50–3.80 V dışında olamaz.');
+    if (isNum(vmax) && isNum(vmin) && vmax <= vmin + 0.3) errs.push('Aşırı voltaj, düşük voltajdan belirgin büyük olmalı.');
+    if (isNum(vmax) && isNum(vmaxR) && vmaxR >= vmax) errs.push('Aşırı voltaj reset, kesme eşiğinden küçük olmalı.');
+    if (isNum(vmin) && isNum(vminR) && vminR <= vmin) errs.push('Düşük voltaj reset, kesme eşiğinden büyük olmalı.');
+    if (isNum(ichg) && (ichg <= 0 || ichg > 250)) errs.push('Şarj akım limiti 0–250 A aralığında olmalı.');
+    if (isNum(idis) && (idis <= 0 || idis > 400)) errs.push('Deşarj akım limiti 0–400 A aralığında olmalı.');
+    if (isNum(isc) && isNum(idis) && isc < idis) errs.push('Kısa devre limiti deşarj akımından küçük olamaz.');
+    if (isNum(isc) && isc > 600) errs.push('Kısa devre limiti 600 A üstüne ayarlanamaz.');
+    if (isNum(balDiff) && (balDiff < 0.001 || balDiff > 0.5)) errs.push('Balans hedef farkı 1–500 mV arasında olmalı.');
+    if (isNum(balMin) && isNum(vmin) && isNum(vmax) && (balMin < vmin || balMin > vmax)) errs.push('Balans başlangıç voltajı Min–Maks aralığında olmalı.');
+    if (isNum(cMinT) && isNum(cMaxT) && cMinT >= cMaxT) errs.push('Şarj min sıcaklığı, maks sıcaklığından düşük olmalı.');
+    if (isNum(dMinT) && isNum(dMaxT) && dMinT >= dMaxT) errs.push('Deşarj min sıcaklığı, maks sıcaklığından düşük olmalı.');
+    if (isNum(tHyst) && (tHyst < 0 || tHyst > 25)) errs.push('Sıcaklık histerezisi 0–25 °C aralığında olmalı.');
+
+    if (isNum(idis) && idis > 100) warns.push(`Deşarj akımı (${idis} A), BMS-C1'in sürekli soğutma sınıfının (70–100 A) üzerinde. Soğutucu ve şönt ısısını izle.`);
+    if (isNum(isc) && isc > 200) warns.push(`Kısa devre limiti (${isc} A) yüksek; IPT012N08N5 (80 V) ve pre-discharge R63 güvenliğini kontrol et.`);
+    return { errs, warns };
+  }
+
+  function diffToleranceForKey(key) {
+    if (key.endsWith('_V')) return 0.002;     // 2 mV sıkı tolerans
+    if (key.endsWith('_A') || key.endsWith('_Ah')) return 0.15;
+    if (key.endsWith('_degC')) return 0.2;
+    if (key.endsWith('_ms') || key.endsWith('_us') || key.endsWith('_s')) return 1;
+    return 0.01;
+  }
+
+  function renderDiffTable(containerId, requested) {
+    const wrap = $(containerId);
+    wrap.innerHTML = '';
+    const tbl = document.createElement('table'); tbl.className = 'diff';
+    tbl.innerHTML = '<thead><tr><th>Parametre</th><th>İstenen</th><th>BMS Uyguladı</th><th>Durum</th></tr></thead>';
+    const tbody = document.createElement('tbody');
+    for (const [k, reqVal] of Object.entries(requested)) {
+      const actual = state.conf[k];
+      const tol = diffToleranceForKey(k);
+      const same = isNum(reqVal) && isNum(actual) ? Math.abs(reqVal - actual) <= tol : reqVal === actual;
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td'); td1.textContent = CONF_LABELS[k] || k;
+      const td2 = document.createElement('td'); td2.textContent = String(reqVal);
+      const td3 = document.createElement('td'); const b = document.createElement('b');
+      b.textContent = isNum(actual) || typeof actual === 'boolean' ? String(actual) : '—';
+      td3.appendChild(b);
+      const td4 = document.createElement('td');
+      if (same) { td4.className = 'st-green'; td4.textContent = 'Birebir ✓'; }
+      else { td4.className = 'st-warn'; td4.style.fontWeight = '700'; td4.textContent = isNum(actual) ? 'Farklı / Yuvarlandı' : 'Okunamadı'; }
+      tr.append(td1, td2, td3, td4);
+      tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+  }
+
+  // === BLE Bağlantı & Otomatik Yeniden Bağlanma ===
+  async function requestMetadata() {
+    if (!connected) return;
+    await sendCmdWait('?Device', 3500, 1);
+    await sendCmdWait('?Conf', 6000, 1);
+    await sendCmdWait('?Input', 3500, 1);
+    populateSettingsForm(true); drawOcvChart(); updateHardwareHints(); renderCapabilities();
+  }
+
+  function setConnVisual(mode, text) {
+    $('connDot').className = 'dot ' + mode;
+    $('connTxt').textContent = text;
+    $('mobileSub').textContent = text;
+    $('pillBle').className = 'pill ' + (mode === 'ok' ? 'em' : (mode === 'busy' ? 'warn' : (mode === 'err' ? 'err' : '')));
+  }
+
+  async function setupGattSession(device) {
+    setConnVisual('busy', 'BAĞLANIYOR…');
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(TS_SERVICE_UUID);
+    rxChar = await service.getCharacteristic(TS_UPLINK_UUID);
+    txChar = await service.getCharacteristic(TS_DOWNLINK_UUID);
+
+    slipBuf = []; slipEsc = false; rawBuf = '';
+    cmdQueue.length = 0; activeCmd = null;
+    state.liveCount = 0; state.lastLiveTs = 0; state.prevSample = null;
+    state.stats.lastTs = 0;
+    state.prevBmsState = null; state.prevErrFlags = null; state.prevBalMask = null;
+
+    onRxValueChanged = e => {
+      const dv = e.target.value;
+      onBleChunk(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength));
+    };
+    rxChar.addEventListener('characteristicvaluechanged', onRxValueChanged);
+    await rxChar.startNotifications();
+
+    connected = true; reconnectAttempt = 0;
+    setConnVisual('ok', 'AKTİF');
+    $('btnConnect').textContent = 'Kes';
+    $('btnConnect').className = 'danger small';
+    logLine('BLE bağlandı: ' + (device.name || device.id));
+    addEvent('Bluetooth bağlantısı kuruldu: ' + (device.name || APP_NAME), 'info');
+    toast('BLE bağlantısı kuruldu.');
+    renderAll();
+
+    setTimeout(async () => {
+      if (!connected) return;
+      if ($('protoMode').value === 'raw') {
+        try { await writeBlePayload(enc.encode('\n'), ''); } catch {}
+        await sleep(160);
+      }
+      await requestMetadata();
+      if (Date.now() - state.lastLiveTs > 1500) await sendCmdWait('?Meas', 3500, 1);
+      startPolling();
+    }, 280);
+  }
+
+  async function connectBle() {
+    if (!navigator.bluetooth) {
+      setBanner('bleWarnBanner', 'err', 'Web Bluetooth desteklenmiyor veya sayfa HTTPS/localhost üzerinden açılmadı.');
+      return;
+    }
+    clearReconnectTimer();
+    userDisconnect = false;
+    try {
+      setBanner('bleWarnBanner', '', '');
+      setConnVisual('busy', 'ARANIYOR…');
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [TS_SERVICE_UUID] }, { namePrefix: 'LibreSolar' }, { namePrefix: 'DEGZ' }],
+        optionalServices: [TS_SERVICE_UUID],
+      });
+      bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+      await setupGattSession(bleDevice);
+    } catch (err) {
+      logLine('Bağlantı hatası: ' + err.message);
+      if (err.name !== 'NotFoundError') toast('Bağlantı hatası: ' + err.message, 'err');
+      onDisconnected(true);
+    }
+  }
+
+  function disconnectBle() {
+    userDisconnect = true;
+    clearReconnectTimer();
+    stopPolling();
+    cmdQueue.length = 0;
+    if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+    else onDisconnected(false);
+  }
+
+  function clearReconnectTimer() {
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  }
+
+  function scheduleReconnect() {
+    clearReconnectTimer();
+    if (userDisconnect || !prefs.autoReconnect || !bleDevice || reconnectAttempt >= 6) return;
+    const delays = [2000, 4000, 8000, 15000, 15000, 15000];
+    const delay = delays[reconnectAttempt] || 15000;
+    reconnectAttempt++;
+    setConnVisual('busy', `TEKRAR (${Math.round(delay / 1000)}s)`);
+    addEvent(`Otomatik yeniden bağlanma deneniyor (${reconnectAttempt}/6)…`, 'warn');
+    reconnectTimer = setTimeout(async () => {
+      if (userDisconnect || connected || !bleDevice) return;
+      try { await setupGattSession(bleDevice); }
+      catch (err) { logLine('Yeniden bağlanma başarısız: ' + err.message); scheduleReconnect(); }
+    }, delay);
+  }
+
+  function onDisconnected(silent = false) {
+    stopPolling();
+    const was = connected;
+    if (rxChar && onRxValueChanged) {
+      try { rxChar.removeEventListener('characteristicvaluechanged', onRxValueChanged); } catch {}
+    }
+    connected = false; rxChar = null; txChar = null; onRxValueChanged = null;
+    state.stats.lastTs = 0;
+    while (cmdQueue.length > 0) cmdQueue.shift().resolve({ ok: false, code: 'NC', raw: 'Bağlantı kesildi' });
+    if (activeCmd) { activeCmd.finish({ ok: false, code: 'NC', raw: 'Bağlantı kesildi' }); activeCmd = null; }
+    updateQueueInfo();
+    setConnVisual(was && !userDisconnect ? 'err' : '', 'BAĞLI DEĞİL');
+    $('btnConnect').textContent = 'Bağlan';
+    $('btnConnect').className = 'primary small';
+    if (was && !silent) {
+      addEvent('Bluetooth bağlantısı kesildi.', 'warn');
+      if (!userDisconnect) { toast('BLE bağlantısı koptu.', 'warn'); scheduleReconnect(); }
+    }
+    if (!silent) logLine('BLE bağlantısı kesildi.');
+    renderAll();
+  }
+
+  function startPolling() {
+    stopPolling();
+    if (!connected || !pollEnabled) return;
+    const ms = parseInt($('pollInterval').value, 10) || 3000;
+    pollTimer = setInterval(() => {
+      if (connected && pollEnabled && !queueBusy && cmdQueue.length === 0 && Date.now() - state.lastLiveTs > 3500) {
+        sendCmdWait('?Meas', 3000, 0);
+      }
+    }, ms);
+  }
+  function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
+  // === Paket Sihirbazı ===
+  function applyPresetCurrents() {
+    const p = CELL_PRESETS[$('wizPreset').value];
+    if (!p) return;
+    const P = Math.max(1, parseInt($('wizP').value, 10) || 1);
+    const ah = (P * p.mah) / 1000;
+    $('wizIchg').value = Math.min(80, Math.max(2, Math.round(ah * p.chgC)));
+    const dis = Math.min(200, Math.round(P * p.disMaxCellA * 0.7));
+    $('wizIdis').value = dis;
+    $('wizIsc').value = Math.min(350, Math.round(dis * 1.8));
+  }
+
+  function updateWizardCalc() {
+    const ch = CHEM_DEFAULTS[activeChem];
+    $('wizS').max = String(ch.maxS);
+    $('wizSHint').textContent = `${activeChem} için BMS-C1 sınırı: en fazla ${ch.maxS}S (≤60 V)`;
+
+    const S = Math.max(3, parseInt($('wizS').value, 10) || 6);
+    const P = Math.max(1, Math.min(30, parseInt($('wizP').value, 10) || 1));
+    const mah = Math.max(100, parseFloat($('wizMah').value) || 2800);
+    const vMax = parseFloat($('wizVmax').value) || ch.vMax;
+    const vMin = parseFloat($('wizVmin').value) || ch.vMin;
+    const ah = (P * mah) / 1000;
+    const maxPackV = S * vMax;
+
+    $('calcAh').textContent = ah.toFixed(1) + ' Ah';
+    $('calcWh').textContent = Math.round(ah * S * ch.nomV) + ' Wh';
+    $('calcChgV').textContent = (S * ch.chgV).toFixed(1) + ' V';
+    $('calcMinV').textContent = (S * vMin).toFixed(1) + ' V';
+    $('calcMaxV').textContent = maxPackV.toFixed(1) + ' V';
+    $('calcMaxV').className = 'v' + (maxPackV > 60.5 ? ' err' : (maxPackV > 58.8 ? ' warn' : ''));
+
+    const { errs, warns } = validateConfSafety({
+      sNominalCapacity_Ah: ah,
+      sCellOvervoltage_V: vMax,
+      sCellOvervoltageReset_V: parseFloat($('wizVmaxR').value),
+      sCellUndervoltage_V: vMin,
+      sCellUndervoltageReset_V: parseFloat($('wizVminR').value),
+      sChgOvercurrent_A: parseFloat($('wizIchg').value),
+      sDisOvercurrent_A: parseFloat($('wizIdis').value),
+      sShortCircuitLimit_A: parseFloat($('wizIsc').value),
+    }, { chem: activeChem, S });
+
+    if (errs.length) setBanner('wizWarnBanner', 'err', errs.join(' • '));
+    else if (warns.length) setBanner('wizWarnBanner', 'warn', warns.join(' • '));
+    else setBanner('wizWarnBanner', '', '');
+
+    updateHardwareHints();
+  }
+
+  function applyChemDefaults(chem) {
+    activeChem = chem;
+    document.querySelectorAll('#chemSeg button').forEach(b => b.classList.toggle('active', b.dataset.chem === chem));
+    const d = CHEM_DEFAULTS[chem];
+    if (parseInt($('wizS').value, 10) > d.maxS) $('wizS').value = String(d.maxS);
+    $('wizVmax').value = d.vMax.toFixed(2); $('wizVmaxR').value = d.vMaxR.toFixed(2);
+    $('wizVmin').value = d.vMin.toFixed(2); $('wizVminR').value = d.vMinR.toFixed(2);
+    updateWizardCalc();
+  }
+
+  document.querySelectorAll('#chemSeg button').forEach(b => b.addEventListener('click', () => { $('wizPreset').value = 'custom'; applyChemDefaults(b.dataset.chem); }));
+  $('wizPreset').addEventListener('change', () => {
+    const p = CELL_PRESETS[$('wizPreset').value]; if (!p) return;
+    applyChemDefaults(p.chem);
+    $('wizMah').value = p.mah;
+    applyPresetCurrents();
+    updateWizardCalc();
+  });
+  $('wizP').addEventListener('input', () => {
+    if ($('wizPreset').value !== 'custom') applyPresetCurrents();
+    updateWizardCalc();
+  });
+  ['wizS', 'wizMah', 'wizVmax', 'wizVmaxR', 'wizVmin', 'wizVminR', 'wizIchg', 'wizIdis', 'wizIsc'].forEach(id => {
+    $(id).addEventListener('input', updateWizardCalc);
+  });
+
+  $('btnApplyWizard').addEventListener('click', async () => {
+    if (!connected) { setBanner('wizBanner', 'err', 'Önce DEGZ ShuBatt kartına bağlan.'); return; }
+    const S = parseInt($('wizS').value, 10) || 6;
+    const P = parseInt($('wizP').value, 10) || 1;
+    const mah = parseFloat($('wizMah').value) || 2800;
+    const ah = +((P * mah) / 1000).toFixed(1);
+    const chemObj = CHEM_DEFAULTS[activeChem];
+    const patch = {
+      sCellOvervoltage_V: parseFloat($('wizVmax').value),
+      sCellOvervoltageReset_V: parseFloat($('wizVmaxR').value),
+      sCellUndervoltage_V: parseFloat($('wizVmin').value),
+      sCellUndervoltageReset_V: parseFloat($('wizVminR').value),
+      sChgOvercurrent_A: parseFloat($('wizIchg').value),
+      sDisOvercurrent_A: parseFloat($('wizIdis').value),
+      sShortCircuitLimit_A: parseFloat($('wizIsc').value),
+    };
+    const { errs, warns } = validateConfSafety({ ...patch, sNominalCapacity_Ah: ah }, { chem: activeChem, S });
+    if (errs.length) { setBanner('wizBanner', 'err', errs.join(' ')); return; }
+
+    const msg =
+      `${S}S${P}P ${activeChem} (${ah} Ah) profili BMS'e yazılıp Flash'a kaydedilecek.\n\n` +
+      `⚠ Not: !Conf/${chemObj.fn} komutu gecikme, sıcaklık ve balans ayarlarını kimya varsayılanlarına sıfırlayabilir.` +
+      (warns.length ? `\n\n⚠ Donanım Uyarıları:\n• ${warns.join('\n• ')}` : '');
+    if (!(await uiConfirm(msg, 'Paket Sihirbazı Onayı', warns.length ? 'warn' : 'primary', 'Uygula & Yaz'))) return;
+
+    setBanner('wizBanner', 'info', '1/3 Kimya ön ayarı gönderiliyor…');
+    const r1 = await sendCmdWait(`!Conf/${chemObj.fn} [${ah}]`, 4500);
+    if (!r1.ok) {
+      if (activeChem === 'LTO') {
+        const fb = await uiConfirm(
+          `Bu firmware sürümü !Conf/xPresetLTO komutunu desteklemiyor (${r1.code}: ${r1.raw}).\n\nBunun yerine kapasite, LTO voltaj/akım/balans sınırları ve 21 noktalı LTO OCV eğrisi doğrudan =Conf ile yazılsın mı?`,
+          'LTO Yedek Yöntem'
+        );
+        if (!fb) { setBanner('wizBanner', 'err', `Preset hatası (${r1.code}: ${r1.raw}).`); return; }
+        const ltoExtra = {
+          sNominalCapacity_Ah: ah,
+          sBalMinVoltage_V: chemObj.balMin,
+          sBalTargetVoltageDiff_V: 0.010,
+          sOcvPoints_V: chemObj.ocv,
+          sSocPoints_pct: SOC_21,
+        };
+        const rl = await writeConfChunked(ltoExtra);
+        if (!rl.ok) { setBanner('wizBanner', 'err', `LTO yazma hatası (${rl.failed.code}: ${rl.failed.raw}).`); return; }
+      } else {
+        setBanner('wizBanner', 'err', `Preset hatası (${r1.code}: ${r1.raw}).`); return;
+      }
+    }
+    await sleep(320);
+    setBanner('wizBanner', 'info', '2/3 Voltaj ve akım sınırları yazılıyor…');
+    const r2 = await writeConfChunked(patch);
+    if (!r2.ok) { setBanner('wizBanner', 'err', `Yazma hatası (${r2.failed.code}: ${r2.failed.raw}).`); return; }
+
+    // Başarılı yazma sonrası expectedS kaydet
+    state.expectedS = S; prefs.expectedS = S; savePrefs();
+
+    await sleep(380);
+    setBanner('wizBanner', 'info', '3/3 Geri okunup doğrulanıyor…');
+    await sendCmdWait('?Conf', 6000, 1);
+    populateSettingsForm(true); drawOcvChart(); updateHardwareHints(); renderAll();
+    renderDiffTable('wizDiffWrap', { sNominalCapacity_Ah: ah, ...patch });
+    addEvent(`Paket sihirbazı uygulandı: ${S}S${P}P ${activeChem} (${ah} Ah)`, 'info');
+    setBanner('wizBanner', 'ok', 'Ayarlar uygulandı ve doğrulandı. Flash kaydı için kapatmadan ~10 sn bekle.');
+    toast('Paket profili uygulandı.');
+  });
+
+  // === Ayarlar Formu ===
+  function populateSettingsForm(force) {
+    document.querySelectorAll('[data-conf]').forEach(inp => {
+      if (!force && inp.classList.contains('dirty')) return;
+      const key = inp.dataset.conf, scale = parseFloat(inp.dataset.scale || '1');
+      if (isNum(state.conf[key])) {
+        inp.value = +(state.conf[key] * scale).toFixed(scale > 1 ? 0 : 3);
+        inp.classList.remove('dirty');
+      }
+    });
+  }
+  document.querySelectorAll('[data-conf]').forEach(inp => {
+    inp.addEventListener('input', () => { inp.classList.add('dirty'); updateHardwareHints(); });
+  });
+
+  $('btnLoadConf').addEventListener('click', async () => {
+    if (!connected) { setBanner('setBanner', 'warn', 'Önce DEGZ ShuBatt kartına bağlan.'); return; }
+    const dirtyCnt = document.querySelectorAll('[data-conf].dirty').length;
+    if (dirtyCnt > 0) {
+      const ok = await uiConfirm(`Kaydedilmemiş ${dirtyCnt} değişiklik var.\nBMS'ten okuyunca bu değişiklikler silinsin mi?`, 'Değişiklikleri Sıfırla', 'warn', 'Evet, Oku');
+      if (!ok) return;
+    }
+    setBanner('setBanner', 'info', 'BMS ayarları okunuyor…');
+    const r = await sendCmdWait('?Conf', 6000, 1);
+    if (r.ok) {
+      populateSettingsForm(true); drawOcvChart(); updateHardwareHints(); renderCapabilities();
+      setBanner('setBanner', 'ok', 'Ayarlar BMS\'ten güncellendi.');
+    } else setBanner('setBanner', 'err', 'Okunamadı: ' + r.raw);
+  });
+
+  $('btnSaveConf').addEventListener('click', async () => {
+    if (!connected) { setBanner('setBanner', 'err', 'Önce DEGZ ShuBatt kartına bağlan.'); return; }
+    const patch = {};
+    document.querySelectorAll('[data-conf].dirty').forEach(inp => {
+      const key = inp.dataset.conf, scale = parseFloat(inp.dataset.scale || '1'), val = parseFloat(inp.value);
+      if (Number.isFinite(val)) patch[key] = +(val / scale).toFixed(4);
+    });
+    if (!Object.keys(patch).length) { setBanner('setBanner', 'warn', 'Değiştirilmiş alan yok.'); return; }
+    const { errs, warns } = validateConfSafety(patch);
+    if (errs.length) { setBanner('setBanner', 'err', errs.join(' ')); return; }
+    const msg = `${Object.keys(patch).length} parametre BMS'e yazılacak.` + (warns.length ? `\n\n⚠ Uyarı:\n• ${warns.join('\n• ')}` : '');
+    if (!(await uiConfirm(msg, 'Ayarları Yaz', warns.length ? 'warn' : 'primary', 'Gönder'))) return;
+
+    setBanner('setBanner', 'info', 'Ayarlar gönderiliyor…');
+    const wr = await writeConfChunked(patch);
+    if (!wr.ok) { setBanner('setBanner', 'err', `Yazma hatası (${wr.failed.code}: ${wr.failed.raw}).`); return; }
+    await sleep(360);
+    await sendCmdWait('?Conf', 6000, 1);
+    populateSettingsForm(true); drawOcvChart(); updateHardwareHints(); renderAll();
+    renderDiffTable('setDiffWrap', patch);
+    addEvent(`${Object.keys(patch).length} BMS parametresi güncellendi.`, 'info');
+    setBanner('setBanner', 'ok', 'Değişiklikler uygulandı ve doğrulandı. Flash kaydı için ~10 sn bekle.');
+    toast('Ayarlar kaydedildi.');
+  });
+
+  // === MOSFET, Balans & Uyku Kontrolleri ===
+  function syncControlLockState() {
+    $('swChg').disabled = !ctrlUnlocked;
+    $('swDis').disabled = !ctrlUnlocked;
+    $('btnShutdown').disabled = !ctrlUnlocked;
+    const hasBalEn = typeof state.conf.sBalEnable === 'boolean';
+    $('swBal').disabled = !ctrlUnlocked || !hasBalEn;
+    $('swBalSub').textContent = hasBalEn
+      ? 'Otomatik pasif hücre dengeleme izni'
+      : 'Bu firmware sBalEnable alanını döndürmedi';
+  }
+
+  $('btnUnlockCtrl').addEventListener('click', () => {
+    ctrlUnlocked = !ctrlUnlocked;
+    $('btnUnlockCtrl').textContent = ctrlUnlocked ? 'Kilitle' : 'Emniyet Kilidini Aç';
+    $('btnUnlockCtrl').className = ctrlUnlocked ? 'small danger' : 'small ghost';
+    $('ctrlLockStatus').textContent = ctrlUnlocked
+      ? 'Dikkat: Kontroller aktif. Değişiklik anında çıkışı kesebilir veya kartı kapatabilir.'
+      : 'Sahada yanlışlıkla enerjiyi kesmemek için MOSFET, balans ve kapatma kontrolleri kilitlidir.';
+    syncControlLockState();
+  });
+
+  async function onSwitchToggle(el, cmdPrefix, key, label) {
+    const next = el.checked;
+    if (!connected) { el.checked = !next; toast('Önce DEGZ ShuBatt kartına bağlan.', 'warn'); return; }
+    if (!(await uiConfirm(`${label} durumunu ${next ? 'AÇMAK' : 'KAPATMAK'} istediğine emin misin?`, 'Anahtar Onayı', next ? 'primary' : 'danger', next ? 'Aç' : 'Kapat'))) {
+      el.checked = !next; return;
+    }
+    const r = await sendCmdWait(`=${cmdPrefix} {"${key}":${next}}`, 3500);
+    if (!r.ok) { el.checked = !next; toast(`${label} hatası: ${r.raw}`, 'err'); return; }
+    addEvent(`${label}: ${next ? 'AÇILDI' : 'KAPATILDI'}`, next ? 'info' : 'warn');
+    await sleep(260);
+    await sendCmdWait(`?${cmdPrefix}`, 4000, 1);
+  }
+  $('swChg').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wChgEnable', 'Şarj MOSFET'));
+  $('swDis').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wDisEnable', 'Deşarj MOSFET'));
+  $('swBal').addEventListener('change', e => onSwitchToggle(e.target, 'Conf', 'sBalEnable', 'Otomatik Dengeleme'));
+
+  $('btnShutdown').addEventListener('click', async () => {
+    if (!connected) { toast('Önce DEGZ ShuBatt kartına bağlan.', 'warn'); return; }
+    const ok = await uiConfirm(
+      'DEGZ ShuBatt kartı düşük güç uyku moduna alınacak ve çıkış enerjisi kesilecektir.\nTekrar açmak için kart üzerindeki S1 (veya J5) butonuna kısa basman gerekir.',
+      'BMS Uyku / Kapatma', 'danger', 'Uyku Moduna Al'
+    );
+    if (!ok) return;
+    const r = await sendCmdWait('!Input/xShutdown', 3000);
+    if (r.ok) { addEvent('BMS uyku (shutdown) komutu gönderildi.', 'warn'); toast('Shutdown komutu gönderildi.', 'warn'); }
+    else uiAlert(`Bu firmware sürümü !Input/xShutdown komutunu kabul etmedi (${r.code}: ${r.raw}). Kartı S1 butonuna 3 sn basılı tutarak kapatabilirsin.`);
+  });
+
+  // === Profiller & Tam Conf Yedek ===
+  function getProfiles() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_PROFILES_KEY) || 'null');
+      if (Array.isArray(s) && s.length) return s;
+      const leg = JSON.parse(localStorage.getItem(LS_PROFILES_LEGACY) || 'null');
+      if (Array.isArray(leg) && leg.length) { setProfiles(leg); return leg; }
+    } catch {}
+    return [
+      {
+        name: '6S8P ASPİLSAN Standart (4.25V)', expectedS: 6,
+        conf: { sNominalCapacity_Ah: 22.4, sCellOvervoltage_V: 4.25, sCellOvervoltageReset_V: 4.10, sCellUndervoltage_V: 3.00, sCellUndervoltageReset_V: 3.30, sChgOvercurrent_A: 15.0, sDisOvercurrent_A: 80.0, sShortCircuitLimit_A: 133.3, sDisMaxTemp_degC: 55.0, sChgMaxTemp_degC: 45.0 },
+      },
+      {
+        name: '6S Uzun Ömür / Depolama (4.10V)', expectedS: 6,
+        conf: { sNominalCapacity_Ah: 22.4, sCellOvervoltage_V: 4.10, sCellOvervoltageReset_V: 3.98, sCellUndervoltage_V: 3.20, sCellUndervoltageReset_V: 3.45, sChgOvercurrent_A: 10.0, sDisOvercurrent_A: 60.0, sShortCircuitLimit_A: 133.3 },
+      },
+    ];
+  }
+  function setProfiles(list) { localStorage.setItem(LS_PROFILES_KEY, JSON.stringify(list)); }
+
+  function renderProfiles() {
+    const list = getProfiles(), wrap = $('profList'); wrap.innerHTML = '';
+    list.forEach((p, idx) => {
+      const row = document.createElement('div'); row.className = 'prof-item';
+      const info = document.createElement('div');
+      const title = document.createElement('div'); title.style.fontWeight = '700'; title.textContent = String(p.name || 'Profil');
+      const sub = document.createElement('div'); sub.className = 'sub';
+      const c = p.conf || {};
+      sub.textContent = `${p.expectedS ? p.expectedS + 'S • ' : ''}${c.sNominalCapacity_Ah ?? '—'} Ah • ${c.sCellUndervoltage_V ?? '—'}V–${c.sCellOvervoltage_V ?? '—'}V`;
+      info.append(title, sub);
+
+      const btns = document.createElement('div'); btns.style.display = 'flex'; btns.style.gap = '6px';
+      const bLoad = document.createElement('button'); bLoad.className = 'small primary'; bLoad.textContent = "BMS'e Bas";
+      bLoad.onclick = async () => {
+        if (!connected) { setBanner('profBanner', 'err', 'Önce DEGZ ShuBatt kartına bağlan.'); return; }
+        const { errs, warns } = validateConfSafety(c);
+        if (errs.length) { setBanner('profBanner', 'err', errs.join(' ')); return; }
+        const ok = await uiConfirm(
+          `"${p.name}" profili BMS'e yazılacak.` + (warns.length ? `\n\n⚠ ${warns.join('\n')}` : ''),
+          'Profil Yükle', warns.length ? 'warn' : 'primary', 'Uygula'
+        );
+        if (!ok) return;
+        setBanner('profBanner', 'info', 'Profil yazılıyor…');
+        const wr = await writeConfChunked(c);
+        if (!wr.ok) { setBanner('profBanner', 'err', 'Hata: ' + wr.failed.raw); return; }
+        if (p.expectedS) { state.expectedS = p.expectedS; prefs.expectedS = p.expectedS; savePrefs(); }
+        await sleep(320); await sendCmdWait('?Conf', 6000, 1);
+        populateSettingsForm(true); updateHardwareHints(); renderAll();
+        addEvent(`Profil uygulandı: ${p.name}`, 'info');
+        setBanner('profBanner', 'ok', `"${p.name}" uygulandı.`);
+        toast('Profil yüklendi.');
+      };
+      const bDel = document.createElement('button'); bDel.className = 'small danger'; bDel.textContent = 'Sil';
+      bDel.onclick = async () => {
+        if (!(await uiConfirm(`"${p.name}" profili silinsin mi?`, 'Profili Sil', 'danger', 'Sil'))) return;
+        const cur = getProfiles(); cur.splice(idx, 1); setProfiles(cur); renderProfiles();
+      };
+      btns.append(bLoad, bDel); row.append(info, btns); wrap.appendChild(row);
+    });
+  }
+
+  $('btnSaveProfile').addEventListener('click', () => {
+    const name = $('profName').value.trim(); if (!name) { setBanner('profBanner', 'warn', 'Önce profil adı yaz.'); return; }
+    const cleanConf = {};
+    for (const k of Object.keys(CONF_LABELS)) {
+      if (isNum(state.conf[k]) || typeof state.conf[k] === 'boolean') cleanConf[k] = state.conf[k];
+    }
+    if (!Object.keys(cleanConf).length) { setBanner('profBanner', 'warn', 'Aktif Conf verisi yok.'); return; }
+    const list = getProfiles();
+    list.unshift({ name, expectedS: state.expectedS || state.activeCellsMeta.active.length || 0, conf: cleanConf });
+    setProfiles(list); $('profName').value = '';
+    setBanner('profBanner', 'ok', `"${name}" kaydedildi.`); renderProfiles();
+    toast('Profil kaydedildi.');
+  });
+
+  function downloadJson(obj, filename) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+  }
+
+  $('btnExportProfiles').addEventListener('click', () => downloadJson(getProfiles(), 'degz-shubatt-profiller.json'));
+  $('btnImportProfiles').addEventListener('click', () => $('fileImportProfiles').click());
+  $('fileImportProfiles').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const p = JSON.parse(await f.text());
+      if (!Array.isArray(p)) throw new Error('Geçersiz profil JSON formatı.');
+      setProfiles(p); renderProfiles();
+      setBanner('profBanner', 'ok', `${p.length} profil yüklendi.`);
+    } catch (err) { setBanner('profBanner', 'err', err.message); }
+    e.target.value = '';
+  });
+
+  $('btnBackupConf').addEventListener('click', () => {
+    if (!Object.keys(state.conf).length) { toast('Yedeklenecek Conf verisi yok.', 'warn'); return; }
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    downloadJson({ app: APP_NAME, version: APP_VERSION, exportedAt: new Date().toISOString(), device: state.device, expectedS: state.expectedS, conf: state.conf }, `degz-shubatt-yedek-${ts}.json`);
+    toast('Conf yedeği indirildi.');
+  });
+  $('btnRestoreConf').addEventListener('click', () => $('fileRestoreConf').click());
+  $('fileRestoreConf').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const conf = data && data.conf && typeof data.conf === 'object' ? data.conf : null;
+      if (!conf) throw new Error('Yedek dosyasında "conf" nesnesi bulunamadı.');
+      const writable = {};
+      for (const k of Object.keys(CONF_LABELS)) {
+        if (isNum(conf[k]) || typeof conf[k] === 'boolean') writable[k] = conf[k];
+      }
+      if (!Object.keys(writable).length) throw new Error('Yazılabilir parametre yok.');
+      if (!connected) { toast('Önce DEGZ ShuBatt kartına bağlan.', 'warn'); return; }
+      const { errs, warns } = validateConfSafety(writable);
+      if (errs.length) { uiAlert(errs.join('\n'), 'Yedek Güvenlik Reddi'); return; }
+      const ok = await uiConfirm(
+        `${Object.keys(writable).length} parametre yedekten BMS'e geri yüklenecek.` + (warns.length ? `\n\n⚠ ${warns.join('\n')}` : ''),
+        'Conf Geri Yükleme', warns.length ? 'warn' : 'primary', 'Geri Yükle'
+      );
+      if (!ok) return;
+      const wr = await writeConfChunked(writable);
+      if (!wr.ok) { uiAlert('Geri yükleme hatası: ' + wr.failed.raw); return; }
+      await sleep(320); await sendCmdWait('?Conf', 6000, 1);
+      populateSettingsForm(true); drawOcvChart(); updateHardwareHints(); renderAll();
+      addEvent(`Yedekten ${Object.keys(writable).length} parametre geri yüklendi.`, 'info');
+      toast('Yedek geri yüklendi.');
+    } catch (err) { uiAlert(err.message, 'Yedek Okuma Hatası'); }
+    e.target.value = '';
+  });
+
+  // === Yetenek Rozetleri ===
+  function renderCapabilities() {
+    const m = state.meas, c = state.conf, inp = state.input;
+    const caps = [
+      ['rCellTemps_degC', Array.isArray(m.rCellTemps_degC)],
+      ['rBatTemp_degC', isNum(m.rBatTemp_degC)],
+      ['rShuntTemp_degC', isNum(m.rShuntTemp_degC)],
+      ['sShuntResistance_Ohm', isNum(c.sShuntResistance_Ohm)],
+      ['sBalEnable', typeof c.sBalEnable === 'boolean'],
+      ['sOcvPoints_V', getCleanOcvPairs().length >= 2],
+      ['wChgEnable', typeof inp.wChgEnable === 'boolean'],
+      ['wDisEnable', typeof inp.wDisEnable === 'boolean'],
+    ];
+    const strip = $('capStrip'); strip.innerHTML = '';
+    caps.forEach(([name, ok]) => {
+      const sp = document.createElement('span');
+      sp.className = 'pill ' + (ok ? 'em' : '');
+      sp.style.fontSize = '10.5px'; sp.style.padding = '2px 8px';
+      sp.textContent = `${ok ? '✓' : '·'} ${name}`;
+      strip.appendChild(sp);
+    });
+  }
+
+  // === Ana Çizim ===
+  function renderAll() {
+    const m = state.meas, c = state.conf, d = state.device, inp = state.input, s = state.stats;
+    const meta = getActiveCells(m.rCellVoltages_V);
+    state.activeCellsMeta = meta;
+    const cells = meta.active;
+
+    if (d.cHardwareVersion || d.cFirmwareVersion) {
+      $('sideDevInfo').textContent = `${d.cHardwareVersion || 'v0.4.2'} • ${d.cFirmwareVersion || ''}`.trim();
+    }
+
+    // S sayısı & kopuk kablo uyuşmazlık denetimi
+    if (meta.allZeroFault) {
+      setBanner('sMismatchBanner', 'err', 'Tüm hücre kanalları 0.000 V okuyor — balans soketini (J1) ve hücre bağlantılarını kontrol et!');
+    } else if (meta.interiorZeroIndices.length) {
+      setBanner('sMismatchBanner', 'err', `Olası kopuk hücre kablosu: H${meta.interiorZeroIndices.map(i => i + 1).join(', H')} değeri 0 V okunuyor!`);
+    } else if (state.expectedS > 0 && cells.length > 0 && cells.length !== state.expectedS) {
+      setBanner(
+        'sMismatchBanner',
+        'warn',
+        `Paket uyuşmazlığı: Beklenen ${state.expectedS}S, aktif okunan ${cells.length} hücre.`,
+        {
+          label: `${cells.length}S Olarak Kaydet`,
+          cls: 'warn',
+          onClick: () => {
+            state.expectedS = cells.length;
+            prefs.expectedS = cells.length;
+            savePrefs();
+            toast(`Beklenen paket ${cells.length}S olarak güncellendi.`);
+            renderAll();
+          },
+        }
+      );
+    } else {
+      setBanner('sMismatchBanner', '', '');
+    }
+
+    // Kimya / OCV eğrisi uyuşmazlık denetimi (ör. LFP eğrisinde NMC hücre!)
+    const ocvPairs = getCleanOcvPairs();
+    const validVolts = cells.filter(v => isNum(v) && v >= 0.05);
+    const maxOcvV = ocvPairs.length ? Math.max(...ocvPairs.map(p => p[0])) : null;
+    const avgCellV = validVolts.length ? validVolts.reduce((a, b) => a + b, 0) / validVolts.length : null;
+    if (maxOcvV !== null && maxOcvV <= 3.70 && avgCellV !== null && avgCellV >= 3.80) {
+      setBanner(
+        'chemMismatchBanner',
+        'warn',
+        `Kimya uyumsuzluğu olası: Kayıtlı OCV eğrisi LFP aralığında (maks ${maxOcvV.toFixed(2)} V), fakat hücre ortalaması ${avgCellV.toFixed(2)} V (NMC gibi). Bu yüzden SoC hatalı (%100 vb.) görünür — Paket Sihirbazından doğru kimyayı uygula!`,
+        { label: 'Sihirbaza Git', cls: 'warn', onClick: () => switchView('view-wizard') }
+      );
+    } else {
+      setBanner('chemMismatchBanner', '', '');
+    }
+
+    // Durum & Üst şerit (rBmsState MOSFET iznini gösterir, anlık akımı değil!)
+    const stObj = BMS_STATES[m.rBmsState] || { name: isNum(m.rBmsState) ? `#${m.rBmsState}` : '—', short: isNum(m.rBmsState) ? `#${m.rBmsState}` : '—', desc: 'Bekleniyor', cls: '' };
+    $('topStateTxt').textContent = stObj.short;
+    $('pillMode').className = 'pill ' + stObj.cls;
+    $('pillMode').title = isNum(m.rBmsState) ? `rBmsState=${m.rBmsState} (${stObj.name}): ${stObj.desc}` : 'BMS durumu bekleniyor';
+
+    // Dairesel SoC
+    const soc = m.rSOC_pct, socClamped = isNum(soc) ? Math.max(0, Math.min(100, soc)) : 0;
+    const cap = isNum(c.sNominalCapacity_Ah) ? c.sNominalCapacity_Ah : null;
+    $('socPctTxt').textContent = isNum(soc) ? `%${soc.toFixed(1)}` : '—%';
+    const arc = $('socArc');
+    arc.style.strokeDashoffset = (GAUGE_CIRC * (1 - socClamped / 100)).toFixed(2);
+    arc.style.stroke = socClamped < 20 ? 'var(--err)' : (socClamped < 35 ? 'var(--warn)' : 'var(--em-bright)');
+    const remAh = (isNum(soc) && cap) ? (cap * socClamped / 100) : null;
+    $('socRemTxt').textContent = `${remAh !== null ? remAh.toFixed(1) : '—'} Ah / ${cap !== null ? cap.toFixed(1) : '—'} Ah kalan`;
+
+    // OCV tahmini vs BMS rSOC_pct karşılaştırması
+    const ocvPcts = validVolts.map(v => cellPctFromVoltage(v)).filter(isNum);
+    const ocvAvgPct = ocvPcts.length ? Math.round(ocvPcts.reduce((a, b) => a + b, 0) / ocvPcts.length) : null;
+    const socOcvPill = $('socOcvPill');
+    socOcvPill.textContent = '';
+    if (ocvAvgPct !== null) {
+      const diff = isNum(soc) ? Math.abs(soc - ocvAvgPct) : 0;
+      const isDiverged = isNum(soc) && diff >= 15;
+      socOcvPill.className = 'pill ' + (isDiverged ? 'warn' : '');
+      socOcvPill.title = isDiverged
+        ? 'BMS Coulomb SoC ile voltaj tabanlı OCV tahmini arasında ciddi fark var. Kayıtlı kimya/OCV eğrisi veya kapasiteyi kontrol et.'
+        : 'Hücre voltajlarından hesaplanan OCV tahmini';
+      socOcvPill.append(isDiverged ? '⚠ OCV tahmini: ' : 'OCV tahmini: ');
+      const ob = document.createElement('b');
+      ob.textContent = `%${ocvAvgPct}` + (isDiverged ? ` (fark ${Math.round(diff)}%)` : '');
+      socOcvPill.appendChild(ob);
+    } else {
+      socOcvPill.className = 'pill';
+      socOcvPill.append('OCV tahmini: ');
+      const ob = document.createElement('b'); ob.textContent = '—'; socOcvPill.appendChild(ob);
+    }
+
+    const I = m.rPackCurrent_A, V = m.rStackVoltage_V;
+    const bmsSt = m.rBmsState;
+    const chgBlocked = isNum(bmsSt) && (bmsSt === 0 || bmsSt === 2 || bmsSt === 4);
+    const disBlocked = isNum(bmsSt) && (bmsSt === 0 || bmsSt === 1 || bmsSt === 4);
+    const modeLabel = !isNum(I)
+      ? 'Bekleniyor'
+      : (I > 0.15 ? 'Şarj Modu'
+        : (I > 0.05 ? 'Düşük Şarj'
+          : (I < -0.15 ? 'Deşarj Modu'
+            : (I < -0.05 ? 'Düşük Deşarj' : (chgBlocked && disBlocked ? 'Çıkış Kapalı' : 'Boşta')))));
+    const gaugeLbl = (!connected && state.lastRx > 0)
+      ? 'BAĞLANTI YOK'
+      : (!isNum(I) ? stObj.short
+        : (I > 0.15 ? 'ŞARJ OLUYOR'
+          : (I > 0.05 ? 'DÜŞÜK ŞARJ'
+            : (I < -0.15 ? 'DEŞARJ'
+              : (I < -0.05 ? 'DÜŞÜK DEŞ' : (chgBlocked && disBlocked ? 'KAPALI' : 'BOŞTA'))))));
+    $('socStateLbl').textContent = gaugeLbl;
+    $('socModeTxt').textContent = `${modeLabel} • ${isNum(I) ? (I >= 0 ? '+' : '') + I.toFixed(2) + ' A' : '— A'} • ${isNum(V) ? V.toFixed(2) + ' V' : '— V'}`;
+
+    const etaEl = $('socEtaTxt');
+    etaEl.textContent = ''; etaEl.append('Kalan süre: ');
+    if (remAh !== null && isNum(I) && I < -0.25) {
+      const hrs = remAh / (-I), h = Math.floor(hrs), mn = Math.round((hrs - h) * 60);
+      const b = document.createElement('b'); b.textContent = h > 99 ? '>99 sa' : `~${h}s ${mn}d`; etaEl.appendChild(b);
+    } else if (cap && remAh !== null && isNum(I) && I > 0.25) {
+      const hrs = (cap - remAh) / I, h = Math.floor(hrs), mn = Math.round((hrs - h) * 60);
+      etaEl.textContent = ''; etaEl.append('Tam dolum: ');
+      const b = document.createElement('b'); b.textContent = `~${h}s ${mn}d`; etaEl.appendChild(b);
+    } else {
+      const b = document.createElement('b'); b.textContent = '—'; etaEl.appendChild(b);
+    }
+
+    // KPI'lar
+    $('packCountBadge').textContent = cells.length ? `${cells.length}S` : '—S';
+    $('kpiStackV').textContent = isNum(V) ? `${V.toFixed(2)} V` : '— V';
+    $('kpiPackV').textContent = `Çıkış (PACK): ${isNum(m.rPackVoltage_V) ? m.rPackVoltage_V.toFixed(2) + ' V' : '— V'}`;
+
+    if (isNum(I)) {
+      $('kpiCurrent').textContent = `${I >= 0 ? '+' : ''}${I.toFixed(2)} A`;
+      $('kpiCurrent').style.color = I > 0.05 ? 'var(--em-bright)' : (I < -0.05 ? 'var(--warn-bright)' : 'var(--text)');
+      if (I > 0.15) { $('dirPill').textContent = 'ŞARJ'; $('dirPill').className = 'pill em'; }
+      else if (I > 0.05) { $('dirPill').textContent = 'DÜŞÜK ŞARJ'; $('dirPill').className = 'pill em'; }
+      else if (I < -0.15) { $('dirPill').textContent = 'DEŞARJ'; $('dirPill').className = 'pill warn'; }
+      else if (I < -0.05) { $('dirPill').textContent = 'DÜŞÜK DEŞ'; $('dirPill').className = 'pill warn'; }
+      else {
+        $('dirPill').textContent = chgBlocked ? 'ŞARJ BLOKE' : 'BOŞTA';
+        $('dirPill').className = 'pill ' + (chgBlocked ? 'err' : '');
+      }
+      if (isNum(V)) {
+        const w = V * I;
+        $('kpiPower').textContent = `${w > 0.5 ? '+' : ''}${w.toFixed(0)} W`;
+      } else $('kpiPower').textContent = '— W';
+    } else {
+      $('kpiCurrent').textContent = '— A'; $('kpiCurrent').style.color = 'var(--text)';
+      $('kpiPower').textContent = '— W';
+      $('dirPill').textContent = '—'; $('dirPill').className = 'pill';
+    }
+    const avgTime = s.weightedDurS > 0 ? s.weightedISum / s.weightedDurS : (s.countI > 0 ? s.sumI / s.countI : null);
+    const avgRoll = s.rollI.length > 0 ? s.rollI.reduce((a, b) => a + b, 0) / s.rollI.length : null;
+    $('kpiAvgRoll').textContent = `10s ort: ${avgRoll !== null ? avgRoll.toFixed(1) : '—'} A • Zaman ort: ${avgTime !== null ? avgTime.toFixed(1) : '—'} A`;
+    $('kpiPeakTxt').textContent = `Tepe Deş: ${s.countI ? s.peakDisA.toFixed(1) : '—'} A • Şarj: ${s.countI ? '+' + s.peakChgA.toFixed(1) : '—'} A`;
+    $('kpiPackIr').textContent = isNum(state.packIrEst) ? `Paket iç direnç: ≈ ${state.packIrEst.toFixed(1)} mΩ` : 'Paket iç direnç: (≥1.5 A değişimde)';
+
+    // Sıcaklık özeti
+    const tempItems = getTemperatureEntries(m);
+    const ntcVals = tempItems.filter(([,, kind]) => kind === 'ntc').map(([, t]) => t);
+    const mainT = ntcVals.length ? Math.max(...ntcVals) : (isNum(m.rMOSFETTemp_degC) ? m.rMOSFETTemp_degC : null);
+    $('kpiTempMain').textContent = mainT !== null ? `${mainT.toFixed(1)} °C` : '— °C';
+    $('topTempTxt').textContent = mainT !== null ? `${mainT.toFixed(1)}°C` : '—';
+    const hiLim = isNum(c.sDisMaxTemp_degC) ? c.sDisMaxTemp_degC : 55;
+    $('pillTemp').className = 'pill ' + (mainT === null ? '' : (mainT >= hiLim ? 'err' : (mainT >= hiLim - 7 ? 'warn' : '')));
+    $('kpiTempSub').textContent = `MOSFET: ${isNum(m.rMOSFETTemp_degC) ? m.rMOSFETTemp_degC.toFixed(1) : '—'} °C • Çip: ${isNum(m.rICTemp_degC) ? m.rICTemp_degC.toFixed(1) : '—'} °C`;
+
+    // Enerji & CSV
+    $('kpiDisWh').textContent = `${s.disWh.toFixed(1)} Wh`;
+    $('kpiAhSub').textContent = `Deşarj: ${s.disAh.toFixed(2)} Ah • Şarj: ${s.chgAh.toFixed(2)} Ah`;
+    $('csvCount').textContent = String(state.csvRows.length);
+    $('persistBadge').textContent = state.history.length ? `KALICI (${state.history.length})` : 'KALICI';
+
+    const balMask = isNum(m.rBalancingStatus) ? (m.rBalancingStatus >>> 0) : 0;
+    const balIds = [];
+    for (let i = 0; i < Math.max(cells.length, 16); i++) if ((balMask >>> i) & 1) balIds.push(i + 1);
+    $('homeBalBadge').textContent = balIds.length ? `H${balIds.join(',H')}` : 'PASİF';
+    $('homeBalBadge').className = 'pill ' + (balIds.length ? 'em' : '');
+
+    renderProtections(m.rErrorFlags, balIds.length > 0);
+
+    const setHomeMos = (pillId, cmdVal, blockedByState) => {
+      const p = $(pillId); if (!p) return;
+      if (isNum(bmsSt)) {
+        if (blockedByState) {
+          p.textContent = cmdVal === false ? 'KAPALI' : 'BLOKE';
+          p.className = 'mos-badge ' + (cmdVal === false ? 'mos-off' : 'mos-blk');
+        } else {
+          p.textContent = 'AÇIK'; p.className = 'mos-badge mos-on';
+        }
+      } else if (typeof cmdVal === 'boolean') {
+        p.textContent = cmdVal ? 'AÇIK' : 'KAPALI'; p.className = 'mos-badge ' + (cmdVal ? 'mos-on' : 'mos-off');
+      } else {
+        p.textContent = '—'; p.className = 'mos-badge mos-off';
+      }
+    };
+    const setSwitchOnly = (swId, txtId, val) => {
+      const sw = $(swId), tx = $(txtId);
+      if (typeof val === 'boolean') {
+        sw.checked = val; tx.textContent = val ? 'AÇIK' : 'KAPALI'; tx.className = 'sw-state ' + (val ? 'st-green' : 'st-muted');
+      } else {
+        tx.textContent = '—'; tx.className = 'sw-state st-muted';
+      }
+    };
+    setHomeMos('homeChgPill', inp.wChgEnable, chgBlocked);
+    setHomeMos('homeDisPill', inp.wDisEnable, disBlocked);
+    setSwitchOnly('swChg', 'swChgTxt', inp.wChgEnable);
+    setSwitchOnly('swDis', 'swDisTxt', inp.wDisEnable);
+    setSwitchOnly('swBal', 'swBalTxt', c.sBalEnable);
+    syncControlLockState();
+
+    renderCellsAndTemps();
+
+    const devGrid = $('devGrid'); devGrid.innerHTML = '';
+    const rows = [
+      ['Kart Adı', `${APP_NAME} (v${APP_VERSION})`],
+      ['Üretici', d.cManufacturer || '—'],
+      ['Cihaz', d.cDeviceType || '—'],
+      ['Donanım / Yazılım', `${d.cHardwareVersion || '—'} / ${d.cFirmwareVersion || '—'}`],
+      ['Şönt Direnci', `${Math.round(getShuntOhm() * 1e6)} µΩ${isNum(c.sShuntResistance_Ohm) ? ' (BMS)' : ' (vars.)'}`],
+      ['Beklenen / Aktif', `${state.expectedS ? state.expectedS + 'S' : '—'} / ${cells.length ? cells.length + 'S' : '—'}`],
+      ['Bağlantı', connected ? 'BLE (ThingSet)' : 'Bağlı Değil'],
+      ['BLE Paket Boyutu', `${$('chunkSize').value} B`],
+      ['Sınır Referansı', '60 V (NMC ≤14S) • 70–100 A'],
+    ];
+    rows.forEach(([k, v]) => {
+      const div = document.createElement('div'); div.className = 'kv';
+      const sp = document.createElement('span'); sp.textContent = k;
+      const b = document.createElement('b'); b.textContent = v;
+      div.append(sp, b); devGrid.appendChild(div);
+    });
+    renderCapabilities();
+
+    drawChart();
+    drawSparks();
+  }
+
+  function renderProtections(errFlags, balActive) {
+    const hasData = isNum(errFlags);
+    const ef = hasData ? (errFlags >>> 0) : 0;
+    const hexPill = $('errHexPill'); hexPill.textContent = 'Bayrak: ';
+    const hb = document.createElement('b'); hb.textContent = hex8(ef); hexPill.appendChild(hb);
+
+    const hasBit = (...bits) => bits.some(b => ((ef >>> b) & 1) === 1);
+    const rows = [
+      { name: 'Aşırı Voltaj',  err: hasBit(1) },
+      { name: 'Düşük Voltaj',  err: hasBit(0) },
+      { name: 'Aşırı Akım',    err: hasBit(3, 4) },
+      { name: 'Kısa Devre',    err: hasBit(2) },
+      { name: 'Sıcaklık',      err: hasBit(6, 7, 8, 9, 10, 14) },
+      { name: 'Kablo / Hücre', err: hasBit(5, 11, 12, 13) },
+      { name: 'Hücre Dengesi', bal: balActive },
+    ];
+
+    const list = $('protList'); list.innerHTML = '';
+    rows.forEach(r => {
+      const div = document.createElement('div');
+      const sp1 = document.createElement('span'); sp1.textContent = r.name;
+      const sp2 = document.createElement('span');
+      if ('bal' in r) {
+        div.className = 'prot-row' + (r.bal ? ' is-bal' : '');
+        sp2.className = 'prot-st ' + (r.bal ? 'st-green' : 'st-muted');
+        sp2.textContent = r.bal ? 'AKTİF ✓' : 'PASİF';
+      } else {
+        div.className = 'prot-row' + (r.err ? ' is-err' : '');
+        sp2.className = 'prot-st ' + (!hasData ? 'st-muted' : (r.err ? 'st-red' : 'st-green'));
+        sp2.textContent = !hasData ? '—' : (r.err ? 'TETİKLENDİ !' : 'NORMAL ✓');
+      }
+      div.append(sp1, sp2);
+      list.appendChild(div);
+    });
+
+    const active = hasData ? BMS_ERRORS.filter(([b]) => (ef >>> b) & 1).map(([, l]) => l) : [];
+    setBanner('errBanner', active.length ? 'err' : '', active.length ? 'Aktif uyarılar: ' + active.join(' • ') : '');
+  }
+
+  function renderCellsAndTemps() {
+    const m = state.meas, c = state.conf;
+    const meta = state.activeCellsMeta;
+    const arr = meta.active;
+    const balMask = isNum(m.rBalancingStatus) ? (m.rBalancingStatus >>> 0) : 0;
+
+    if (meta.allZeroFault) {
+      setBanner('cellFilterNote', 'err', `BMS ${meta.trimmedCount} kanalın tamamını 0.000 V okuyor. Balans soketini (J1) ve hücre bağlantılarını kontrol et.`);
+    } else if (meta.trimmedCount > 0) {
+      setBanner('cellFilterNote', 'info', `Ham dizideki sondaki ${meta.trimmedCount} adet boş kanal (0.000 V) otomatik gizlendi. Aktif paket: ${arr.length}S.`);
+    } else {
+      setBanner('cellFilterNote', '', '');
+    }
+
+    const grid = $('cellGrid'), spreadList = $('spreadList');
+    if (!arr.length) {
+      grid.innerHTML = meta.allZeroFault
+        ? '<div class="sub" style="grid-column:1/-1;color:#fca5a5">Tüm hücre kanalları 0.000 V! Balans soketini kontrol et.</div>'
+        : '<div class="sub" style="grid-column:1/-1">Hücre verisi bekleniyor… DEGZ ShuBatt kartına bağlan.</div>';
+      spreadList.innerHTML = '<div class="sub">Karşılaştırma için hücre verisi bekleniyor…</div>';
+      $('kpiDeltaV').textContent = '— mV'; $('topDeltaTxt').textContent = '—';
+      $('kpiCellRange').textContent = 'Min: — V • Maks: — V';
+      renderTemps(m, c);
+      return;
+    }
+
+    const validVolts = arr.filter(v => isNum(v) && v >= 0.05);
+    const minV = validVolts.length ? Math.min(...validVolts) : 0;
+    const maxV = validVolts.length ? Math.max(...validVolts) : 0;
+    const avgV = validVolts.length ? validVolts.reduce((a, b) => a + b, 0) / validVolts.length : 0;
+    const dMv = (maxV - minV) * 1000;
+    const hasSpread = validVolts.length > 1 && (maxV - minV) >= 0.001;
+
+    $('cellsHeaderTitle').textContent = `Hücre İzleme (${arr.length}S Batarya Paketi)`;
+    $('cellSummaryMin').textContent = validVolts.length ? minV.toFixed(3) + ' V' : '—';
+    $('cellSummaryAvg').textContent = validVolts.length ? avgV.toFixed(3) + ' V' : '—';
+    $('cellSummaryMax').textContent = validVolts.length ? maxV.toFixed(3) + ' V' : '—';
+    $('cellSummaryDelta').textContent = validVolts.length ? dMv.toFixed(0) + ' mV' : '—';
+    $('kpiDeltaV').textContent = validVolts.length ? dMv.toFixed(0) + ' mV' : '— mV';
+    $('topDeltaTxt').textContent = validVolts.length ? dMv.toFixed(0) + ' mV' : '—';
+    $('kpiCellRange').textContent = validVolts.length ? `Min: ${minV.toFixed(3)} V • Maks: ${maxV.toFixed(3)} V` : 'Min: — V • Maks: — V';
+
+    const targetDiffMv = isNum(c.sBalTargetVoltageDiff_V) ? Math.round(c.sBalTargetVoltageDiff_V * 1000) : null;
+    $('spreadTargetTxt').textContent = targetDiffMv !== null ? `Balans hedef ΔV: ${targetDiffMv} mV` : 'Hedef ΔV: —';
+
+    const dCls = meta.interiorZeroIndices.length ? 'err' : (dMv > 50 ? 'err' : (dMv > 20 ? 'warn' : 'em'));
+    $('deltaPill').className = 'pill ' + dCls;
+    $('pillDelta').className = 'pill ' + dCls;
+    const anyBal = balMask > 0;
+    $('cellBalTxt').textContent = anyBal ? 'AKTİF' : 'PASİF';
+    $('balPill').className = 'pill ' + (anyBal ? 'em' : '');
+
+    grid.innerHTML = '';
+    spreadList.innerHTML = '';
+
+    arr.forEach((v, i) => {
+      const isFault = !isNum(v) || v < 0.05;
+      const isMin = !isFault && hasSpread && Math.abs(v - minV) < 0.0005;
+      const isMax = !isFault && hasSpread && Math.abs(v - maxV) < 0.0005;
+      const isBal = ((balMask >>> i) & 1) === 1;
+      const pct = isFault ? 0 : cellPctFromVoltage(v);
+      const pctBar = isNum(pct) ? pct : 0;
+      const fillBg = isFault || (isNum(pct) && pct < 20)
+        ? 'linear-gradient(180deg,#f87171,#dc2626)'
+        : (isNum(pct) && pct < 38 ? 'linear-gradient(180deg,#fbbf24,#d97706)' : 'linear-gradient(180deg,#34d399,#059669)');
+      const diffMv = isFault ? 0 : (v - avgV) * 1000;
+      const irTxt = isFault
+        ? 'Kablo / ölçüm hatası!'
+        : (isNum(state.irEst[i]) ? `≈ ${state.irEst[i].toFixed(1)} mΩ` : `Ort'a fark: ${(diffMv >= 0 ? '+' : '') + diffMv.toFixed(0)} mV`);
+
+      const card = document.createElement('div');
+      card.className = 'cell-card' + (isFault ? ' is-err' : '') + (isMin ? ' is-min' : '') + (isMax ? ' is-max' : '') + (isBal ? ' is-bal' : '');
+
+      const head = document.createElement('div'); head.className = 'cell-head';
+      const title = document.createElement('span'); title.className = 'cell-title'; title.textContent = `HÜCRE ${String(i + 1).padStart(2, '0')}`;
+      const tags = document.createElement('div'); tags.className = 'cell-tags';
+      if (isFault) { const t = document.createElement('span'); t.className = 'tag t-err'; t.textContent = 'KOPUK?'; tags.appendChild(t); }
+      if (isBal) { const t = document.createElement('span'); t.className = 'tag t-bal'; t.textContent = 'BAL'; tags.appendChild(t); }
+      if (isMin) { const t = document.createElement('span'); t.className = 'tag t-min'; t.textContent = 'MIN'; tags.appendChild(t); }
+      if (isMax) { const t = document.createElement('span'); t.className = 'tag t-max'; t.textContent = 'MAX'; tags.appendChild(t); }
+      head.append(title, tags);
+
+      const body = document.createElement('div'); body.className = 'cell-body';
+      const bat = document.createElement('div'); bat.className = 'bat-shell';
+      bat.innerHTML = `<div class="bat-cap"></div><div class="bat-casing"><div class="bat-fill" style="height:${isFault || pct === null ? 0 : Math.max(6, pctBar)}%;background:${fillBg}"></div></div>`;
+
+      const metrics = document.createElement('div'); metrics.className = 'cell-metrics';
+      const mp = document.createElement('div'); mp.className = 'cell-pct';
+      mp.style.color = isFault || (isNum(pct) && pct < 20) ? '#f87171' : (isNum(pct) && pct < 38 ? '#fbbf24' : (pct === null ? 'var(--muted)' : 'var(--em-bright)'));
+      mp.textContent = isFault ? 'ERR' : (pct === null ? '—%' : `%${pct}`);
+      const mv = document.createElement('div'); mv.className = 'cell-v'; mv.textContent = isNum(v) ? `${v.toFixed(3)} V` : '—';
+      const mm = document.createElement('div'); mm.className = 'cell-meta'; mm.textContent = irTxt;
+      metrics.append(mp, mv, mm);
+
+      body.append(bat, metrics);
+      card.append(head, body);
+      grid.appendChild(card);
+
+      // Yayılım çubuğu
+      const srow = document.createElement('div'); srow.className = 'spread-row';
+      const lbl = document.createElement('span'); lbl.style.color = '#b8cbe0'; lbl.style.fontWeight = '700'; lbl.textContent = `H${String(i + 1).padStart(2, '0')}`;
+      const track = document.createElement('div'); track.className = 'spread-track';
+      const sfill = document.createElement('div');
+      const rel = isFault ? 100 : (hasSpread ? Math.max(8, Math.min(100, ((v - minV) / (maxV - minV)) * 100)) : 50);
+      sfill.className = 'spread-fill' + (isFault ? ' is-err' : (isMin ? ' is-min' : (isMax ? ' is-max' : '')));
+      sfill.style.width = rel.toFixed(1) + '%';
+      track.appendChild(sfill);
+      const dtxt = document.createElement('span'); dtxt.style.textAlign = 'right';
+      dtxt.style.color = isFault ? '#f87171' : (Math.abs(diffMv) > (targetDiffMv || 20) ? '#fde68a' : 'var(--muted)');
+      dtxt.textContent = isFault ? '0.000 V' : `${diffMv >= 0 ? '+' : ''}${diffMv.toFixed(0)} mV`;
+      srow.append(lbl, track, dtxt);
+      spreadList.appendChild(srow);
+    });
+
+    renderTemps(m, c);
+  }
+
+  function renderTemps(m, c) {
+    const items = getTemperatureEntries(m);
+    const grid = $('tempGrid'); grid.innerHTML = '';
+    if (!items.length) {
+      grid.innerHTML = '<div class="sub" style="grid-column:1/-1">Sıcaklık verisi bekleniyor…</div>';
+      return;
+    }
+    const hiLim = isNum(c.sDisMaxTemp_degC) ? c.sDisMaxTemp_degC : 55;
+    items.forEach(([label, t]) => {
+      const col = t < 0 ? 'var(--cyan)' : (t >= hiLim ? 'var(--err)' : (t >= hiLim - 7 ? 'var(--warn)' : 'var(--em-bright)'));
+      const box = document.createElement('div'); box.className = 'tbox';
+      const kl = document.createElement('div'); kl.className = 'kpi-lbl'; kl.textContent = label;
+      const vv = document.createElement('div'); vv.className = 'v'; vv.style.color = col; vv.textContent = `${t.toFixed(1)} °C`;
+      box.append(kl, vv); grid.appendChild(box);
+    });
+  }
+
+  // === Grafikler ===
+  function getChartPoints() {
+    if (!chartWindowSec) return state.history;
+    const cutoff = Date.now() - chartWindowSec * 1000;
+    const filtered = state.history.filter(p => p.t >= cutoff);
+    return filtered.length >= 2 ? filtered : state.history.slice(-60);
+  }
+
+  function drawSpark(canvasId, vals, color) {
+    const canvas = $(canvasId); if (!canvas || canvas.offsetParent === null) return;
+    const dpr = window.devicePixelRatio || 1, w = Math.max(80, Math.floor(canvas.getBoundingClientRect().width)), h = 34;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    if (vals.length < 2) return;
+    let mn = Math.min(...vals), mx = Math.max(...vals);
+    if (mx - mn < 0.05) { mn -= 0.1; mx += 0.1; }
+    ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.beginPath();
+    vals.forEach((v, i) => {
+      const x = (w * i) / (vals.length - 1), y = 4 + (h - 8) * (1 - (v - mn) / (mx - mn));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function drawSparks() {
+    const recent = state.history.slice(-60);
+    drawSpark('sparkV', recent.map(p => p.v), '#38bdf8');
+    drawSpark('sparkI', recent.map(p => p.i), '#34d399');
+  }
+
+  function drawChart() {
+    const canvas = $('liveChart'); if (!canvas || canvas.offsetParent === null) return;
+    const dpr = window.devicePixelRatio || 1, w = Math.max(240, Math.floor(canvas.getBoundingClientRect().width)), h = 205;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const pts = getChartPoints();
+    $('chartMeta').textContent = `${pts.length} ölçüm (toplam ${state.history.length})`;
+    if (pts.length < 2) {
+      ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui';
+      ctx.fillText('Grafik için en az 2 ölçüm bekleniyor…', 14, h / 2);
+      return;
+    }
+
+    const pad = { l: 46, r: 46, t: 14, b: 24 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const currs = pts.map(p => p.i), volts = pts.map(p => p.v), pows = pts.map(p => isNum(p.w) ? p.w : p.v * p.i);
+    let iMin = Math.min(...currs, 0), iMax = Math.max(...currs, 0); if (iMax - iMin < 1) { iMin -= 0.5; iMax += 0.5; }
+    let vMin = Math.min(...volts), vMax = Math.max(...volts); if (vMax - vMin < 0.4) { vMin -= 0.2; vMax += 0.2; }
+    let wMin = Math.min(...pows, 0), wMax = Math.max(...pows, 0); if (wMax - wMin < 20) { wMin -= 10; wMax += 10; }
+
+    ctx.strokeStyle = '#192636'; ctx.lineWidth = 1;
+    for (let g = 0; g <= 3; g++) {
+      const y = pad.t + (ph * g) / 3;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    }
+
+    const plot = (vals, min, max, color, fillRgba, lineW = 2.1) => {
+      ctx.beginPath();
+      vals.forEach((val, idx) => {
+        const x = pad.l + (pw * idx) / (vals.length - 1), y = pad.t + ph * (1 - (val - min) / (max - min));
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = color; ctx.lineWidth = lineW; ctx.stroke();
+      if (fillRgba) {
+        ctx.lineTo(pad.l + pw, pad.t + ph); ctx.lineTo(pad.l, pad.t + ph); ctx.closePath();
+        const grd = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+        grd.addColorStop(0, fillRgba); grd.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grd; ctx.fill();
+      }
+    };
+    plot(volts, vMin, vMax, '#38bdf8', 'rgba(56,189,248,.11)');
+    if (showPowerCurve) plot(pows, wMin, wMax, '#f59e0b', null, 1.7);
+    plot(currs, iMin, iMax, '#34d399', 'rgba(16,185,129,.16)');
+
+    if (hoverChartIdx >= 0 && hoverChartIdx < pts.length) {
+      const hx = pad.l + (pw * hoverChartIdx) / (pts.length - 1);
+      ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.font = '10.5px system-ui';
+    ctx.fillStyle = '#34d399'; ctx.textAlign = 'left'; ctx.fillText(iMax.toFixed(1) + 'A', 4, pad.t + 8); ctx.fillText(iMin.toFixed(1) + 'A', 4, pad.t + ph);
+    ctx.fillStyle = '#38bdf8'; ctx.textAlign = 'right'; ctx.fillText(vMax.toFixed(1) + 'V', w - 4, pad.t + 8); ctx.fillText(vMin.toFixed(1) + 'V', w - 4, pad.t + ph);
+
+    const fmtT = ts => new Date(ts).toLocaleTimeString('tr-TR', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    ctx.fillStyle = '#758da6'; ctx.textAlign = 'left'; ctx.fillText(fmtT(pts[0].t), pad.l, h - 6);
+    ctx.textAlign = 'right'; ctx.fillText(fmtT(pts[pts.length - 1].t), w - pad.r, h - 6);
+  }
+
+  function handleChartPointer(e) {
+    const pts = getChartPoints(); if (pts.length < 2) return;
+    const canvas = $('liveChart'), rect = canvas.getBoundingClientRect();
+    const padL = 46, padR = 46, pw = rect.width - padL - padR;
+    const relX = Math.max(0, Math.min(pw, e.clientX - rect.left - padL));
+    const idx = Math.round((relX / pw) * (pts.length - 1));
+    hoverChartIdx = idx;
+    const p = pts[idx], wVal = isNum(p.w) ? p.w : p.v * p.i;
+    const tip = $('chartTip');
+    tip.textContent = '';
+    const d1 = document.createElement('div'); d1.style.color = '#8397ad'; d1.textContent = new Date(p.t).toLocaleTimeString('tr-TR', { hour12: false });
+    const d2 = document.createElement('div'); d2.style.color = '#34d399'; d2.textContent = `Akım: ${p.i >= 0 ? '+' : ''}${p.i.toFixed(2)} A`;
+    const d3 = document.createElement('div'); d3.style.color = '#38bdf8'; d3.textContent = `Voltaj: ${p.v.toFixed(2)} V`;
+    const d4 = document.createElement('div'); d4.style.color = '#fbbf24'; d4.textContent = `Güç: ${wVal.toFixed(0)} W`;
+    tip.append(d1, d2, d3, d4);
+    tip.classList.add('show');
+    const tipX = e.clientX - rect.left + 12;
+    tip.style.left = (tipX + 130 > rect.width ? Math.max(6, e.clientX - rect.left - 134) : tipX) + 'px';
+    tip.style.top = '10px';
+    drawChart();
+  }
+  $('liveChart').addEventListener('pointermove', handleChartPointer);
+  $('liveChart').addEventListener('pointerdown', handleChartPointer);
+  $('liveChart').addEventListener('pointerleave', () => { hoverChartIdx = -1; $('chartTip').classList.remove('show'); drawChart(); });
+
+  document.querySelectorAll('#chartWinBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartWindowSec = Number(btn.dataset.win) || 0;
+      hoverChartIdx = -1; $('chartTip').classList.remove('show');
+      document.querySelectorAll('#chartWinBtns button').forEach(b => b.className = b === btn ? 'xs active' : 'xs ghost');
+      drawChart();
+    });
+  });
+  $('btnTogglePower').addEventListener('click', () => {
+    showPowerCurve = !showPowerCurve;
+    $('btnTogglePower').className = showPowerCurve ? 'xs active' : 'xs ghost';
+    $('lgPower').style.display = showPowerCurve ? '' : 'none';
+    drawChart();
+  });
+
+  function drawOcvChart() {
+    const canvas = $('ocvChart'); if (!canvas || canvas.offsetParent === null) return;
+    const rawPairs = getCleanOcvPairs();
+    const dpr = window.devicePixelRatio || 1, w = Math.max(240, Math.floor(canvas.getBoundingClientRect().width)), h = 205;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    if (rawPairs.length < 2) {
+      $('ocvMeta').textContent = 'OCV eğrisi henüz okunmadı';
+      ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui';
+      ctx.fillText("BMS'ten ayarları okuduğunda 21 noktalı OCV eğrisi burada çizilir.", 14, h / 2);
+      return;
+    }
+    const pairs = [...rawPairs].sort((a, b) => a[1] - b[1]); // 0% -> 100% SoC sırası
+    const vs = pairs.map(p => p[0]);
+    $('ocvMeta').textContent = `${Math.min(...vs).toFixed(2)} V – ${Math.max(...vs).toFixed(2)} V`;
+    const pad = { l: 46, r: 16, t: 14, b: 22 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const vMin = Math.min(...vs) - 0.05, vMax = Math.max(...vs) + 0.05;
+    ctx.strokeStyle = '#192636'; ctx.lineWidth = 1;
+    for (let g = 0; g <= 3; g++) { const y = pad.t + (ph * g) / 3; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); }
+
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.beginPath();
+    pairs.forEach(([v, pct], idx) => {
+      const x = pad.l + (pw * pct) / 100, y = pad.t + ph * (1 - (v - vMin) / Math.max(0.01, vMax - vMin));
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.font = '10.5px system-ui'; ctx.fillStyle = '#cbd5e1';
+    ctx.textAlign = 'left'; ctx.fillText(vMax.toFixed(2) + 'V', 4, pad.t + 8); ctx.fillText(vMin.toFixed(2) + 'V', 4, pad.t + ph);
+    ctx.fillText('0% SoC', pad.l, h - 5); ctx.textAlign = 'right'; ctx.fillText('100% SoC', w - pad.r, h - 5);
+  }
+
+  // === Son Veri Tazelik Kontrolü ===
+  setInterval(() => {
+    if (!state.lastRx) return;
+    const sec = Math.floor((Date.now() - state.lastRx) / 1000);
+    $('lastSeen').textContent = sec <= 1 ? 'az önce' : `${sec} sn`;
+    if (connected) {
+      $('lastSeenPill').className = 'pill ' + (sec >= 15 ? 'err' : (sec >= 6 ? 'warn' : ''));
+    } else $('lastSeenPill').className = 'pill';
+  }, 1000);
+
+  // === Genel Olaylar ===
+  $('protoMode').value = prefs.protoMode;
+  $('chunkSize').value = String(prefs.chunkSize);
+  $('pollInterval').value = String(prefs.pollInterval);
+  $('chkAutoReconnect').checked = prefs.autoReconnect;
+
+  $('protoMode').addEventListener('change', () => { prefs.protoMode = $('protoMode').value; savePrefs(); });
+  $('chunkSize').addEventListener('change', () => { prefs.chunkSize = Number($('chunkSize').value); savePrefs(); });
+  $('pollInterval').addEventListener('change', () => { prefs.pollInterval = Number($('pollInterval').value); savePrefs(); startPolling(); });
+  $('chkAutoReconnect').addEventListener('change', () => { prefs.autoReconnect = $('chkAutoReconnect').checked; savePrefs(); });
+
+  $('btnConnect').addEventListener('click', () => connected ? disconnectBle() : connectBle());
+  $('btnRefreshNow').addEventListener('click', () => {
+    if (connected) { sendCmdWait('?Meas', 3500, 1); toast('Ölçüm sorgulandı.'); }
+    else toast('Önce DEGZ ShuBatt kartına bağlan.', 'warn');
+  });
+  $('btnPollToggle').addEventListener('click', () => {
+    pollEnabled = !pollEnabled;
+    $('btnPollToggle').textContent = pollEnabled ? 'Akıllı Sorgu' : 'Sorgu: Kapalı';
+    $('btnPollToggle').className = pollEnabled ? 'xs active' : 'xs ghost';
+    if (pollEnabled) startPolling(); else stopPolling();
+  });
+  $('btnClearEvents').addEventListener('click', () => { state.events = []; renderEvents(); saveSessionNow(); });
+  $('btnResetStats').addEventListener('click', async () => {
+    if (!(await uiConfirm('Oturum enerji sayaçları (Ah/Wh), grafik geçmişi, CSV kayıtları ve iç direnç tahminleri sıfırlansın mı?', 'Sayaçları Sıfırla', 'danger', 'Sıfırla'))) return;
+    state.stats = resetStatsObj(); state.history = []; state.csvRows = []; state.irEst = []; state.packIrEst = null; state.lastChartTs = 0;
+    state.lastValidStackV = null; hoverChartIdx = -1; $('chartTip').classList.remove('show');
+    await saveSessionNow();
+    renderAll(); toast('Oturum sayaçları sıfırlandı.');
+  });
+  $('btnExportCsv').addEventListener('click', () => {
+    if (!state.csvRows.length) { toast('İndirilecek kayıt yok.', 'warn'); return; }
+    const hdr = 'Zaman,Yigin_V,Paket_V,Akim_A,SoC_pct,Durum,Hata_Hex,Balans_Hex,NTC_C,IC_C,MOSFET_C,Sont_C,Hucreler_V\n';
+    const rows = state.csvRows.map(r => [
+      r.ts, r.stackV ?? '', r.packV ?? '', r.currA ?? '', r.soc ?? '',
+      r.bmsState ?? '', r.errHex, r.balHex, r.cellTemps, r.icT ?? '', r.mosT ?? '', r.shuntT ?? '', r.cells,
+    ].map(csvCell).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + hdr + rows], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = `degz-shubatt-log-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    toast('CSV indirildi (UTF-8 BOM).');
+  });
+  $('btnClearLog').addEventListener('click', () => { $('logBox').textContent = ''; });
+  $('btnSendCmd').addEventListener('click', () => {
+    const c = $('manualCmd').value.trim(); if (!c) return;
+    if (c.startsWith('?') || c.startsWith('=') || c.startsWith('!')) sendCmdWait(c, c === '?Conf' ? 6000 : 3500);
+    else sendCmdRaw(c);
+  });
+  $('manualCmd').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnSendCmd').click(); });
+  document.querySelectorAll('[data-qcmd]').forEach(b => {
+    b.addEventListener('click', () => { $('manualCmd').value = b.dataset.qcmd; $('btnSendCmd').click(); });
+  });
+
+  $('btnWakeLock').addEventListener('click', async () => {
+    if (!('wakeLock' in navigator)) { toast('Tarayıcı ekran kilidini desteklemiyor.', 'warn'); return; }
+    try {
+      if (wakeLock) { await wakeLock.release(); wakeLock = null; $('btnWakeLock').className = 'ghost small'; $('btnWakeLock').textContent = 'Ekran'; }
+      else {
+        wakeLock = await navigator.wakeLock.request('screen');
+        $('btnWakeLock').className = 'active small'; $('btnWakeLock').textContent = 'Ekran ✓';
+        wakeLock.addEventListener('release', () => { wakeLock = null; $('btnWakeLock').className = 'ghost small'; $('btnWakeLock').textContent = 'Ekran'; });
+      }
+    } catch (e) { logLine('WakeLock: ' + e.message); }
+  });
+
+  // === PWA Kurulumu & Service Worker ===
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    $('btnInstallPwa').style.display = '';
+  });
+  $('btnInstallPwa').addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    $('btnInstallPwa').style.display = 'none';
+  });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').catch(err => logLine('SW kaydı atlandı: ' + err.message));
+  }
+
+  if (!navigator.bluetooth) {
+    setBanner('bleWarnBanner', 'warn', 'Web Bluetooth bu görünümde aktif değil. DEGZ ShuBatt kartına bağlanmak için sayfayı HTTPS veya localhost üzerinden Chrome/Edge ile aç.');
+  }
+
+  // Başlangıç
+  applyPresetCurrents();
+  updateWizardCalc();
+  renderProfiles();
+  renderProtections(null, false);
+  renderCapabilities();
+  loadPersistedSession().then(() => { renderEvents(); renderAll(); });
+  window.addEventListener('resize', () => { drawChart(); drawSparks(); drawOcvChart(); });
+})();
+</script>
+</body>
+</html>
