@@ -1,4 +1,4 @@
-# DEGZ ShuBatt — Web Arayüzü v3.5
+# DEGZ ShuBatt — Web Arayüzü v4.0
 
 Libre Solar **BMS-C1** (`BQ76952` + `ESP32-C3` + ThingSet BLE) tabanlı **DEGZ ShuBatt** kartı için sıfır bağımlılıklı, çevrimdışı kurulabilir (PWA) izleme ve yapılandırma arayüzü.
 
@@ -21,11 +21,10 @@ python -m http.server 8080
 
 Ardından Chrome veya Edge ile `http://localhost:8080` adresini aç. Güncelleme sonrası eski önbellek takılırsa `Ctrl + Shift + R` yap.
 
-## v3.5 Değişiklikleri
+## v4.0 Yenilikleri (Canlı Donanım Testleri Sonrası)
 
-- **Demo modu tamamen kaldırıldı:** Gerçek kart oturumu ve `IndexedDB` sayaçları izole ve temiz.
-- **SoC ↔ OCV doğrulaması:** Ana ekranda BMS'in `rSOC_pct` değeri yanında hücre voltajlarından hesaplanan **OCV tahmini** gösterilir; `%15+` farkta uyarı çıkarır. LFP OCV eğrisi kayıtlıyken `≥3.80 V` NMC hücre okunursa kimya uyumsuzluğu uyarısı verir.
-- **Yanıt eşleştirmeli FIFO BLE kuyruğu:** `?Meas` ve `btnRefreshNow` dahil tüm komutlar yanıt bekleyerek sıralanır; `=`/`!` komutları yanlışlıkla geciken `:85` cevabını yutmaz. Bozuk `#mLive` JSON'ları polling'i susturmaz.
-- **Doğru durum ve akım gösterimi:** `rBmsState` etiketleri (`SADECE ŞARJ`, `SADECE DEŞ`, `NORMAL`, `KAPALI`, `UYKU`), SoC halkasında gerçek akım yönü (`ŞARJ OLUYOR`, `DÜŞÜK ŞARJ`, `DEŞARJ`, `BOŞTA`, `BAĞLANTI YOK`), gerçek MOSFET blokaj rozeti (`BLOKE`) ve deşarj renginde amber tutarlılığı.
-- **Enerji & CSV kalıcılığı:** Kopup bağlanmada `stats.lastTs` sıfırlanır, kısmi `#mLive` paketlerinde son geçerli voltajla `dWh` hesaplanır, ortalama akım **zaman ağırlıklıdır**, `csvRows` (3600 satıra kadar) `IndexedDB`'ye kaydedilir ve CSV UTF-8 BOM (`\uFEFF`) ile indirilir.
-- **Sihirbaz & doğrulama düzeltmeleri:** `bms-firmware` ile uyumlu LFP/LTO/NMC yedek OCV eğrileri, parametre tipine özel `diff` toleransı (voltajda `≤2 mV`), LTO yedek `sBalMinVoltage_V` ayarı, `expectedS`'in yalnızca başarılı yazma sonrası kaydı, `Aktif S Sayısını Kaydet` kısayolu, `dirty` alan silme onayı ve tüm hücreler `0 V` iken net kopuk soket uyarısı.
+- **Hassas Paket Voltajı (`Σ Hücreler`):** `BQ76952` hücre ADC toplamı ana değer olarak gösterilir; alt satırda `STACK` ve `PACK` okumaları ayrıca listelenir (cihaz bilgisi kartında `STACK/PACK` sapması da görünür).
+- **Belirgin Şarj / Deşarj Göstergesi:** SoC halkasında animasyonlu `⚡ ŞARJ OLUYOR` / `DEŞARJ` halkası, güç akış şeridi (`Şarj → Pil → Yük`), üst çubukta canlı akım yönü rozeti (`⚡ +X.XX A` / `↓ -X.XX A`) ve mobil alt başlıkta anlık akım bilgisi.
+- **Ayarlanabilir Akım Ölü Bölgesi (Deadband):** Varsayılan `0.15 A` (`0.05–0.50 A` seçilebilir) — `300 µΩ` şönt üzerindeki `±15–30 µV` termal EMF gürültüsünde yanlış `ŞARJ/DEŞARJ` uyarısı üretmez.
+- **Açılış `0.000 V` Yumuşatma (`6 sn`):** Bağlandıktan sonraki ilk 6 saniye `BQ76952` I2C uyanma süresinde kırmızı soket alarmı yerine bilgi mesajı gösterilir; sorun sürerse kırmızı uyarıya geçer.
+- **Uçuk Sıçrama (`±250 A` Glitch) Koruması:** `SC`/`OC` hata bayrağı yokken gelen `|I| > 250 A` tekil I2C sıçramaları enerji sayaçlarını, tepe değerlerini ve grafik eksenini bozmadan günlüğe kaydedilip sayılır.

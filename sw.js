@@ -1,4 +1,4 @@
-const CACHE_NAME = 'degz-shubatt-v3.5.0';
+const CACHE_NAME = 'degz-shubatt-v4.0.0';
 const ASSETS = [
   './',
   './index.html',

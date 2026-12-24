@@ -87,6 +87,10 @@
   .pill.warn b{color:#fcd34d}
   .pill.err{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.45);color:#fecaca}
   .pill.err b{color:#fca5a5}
+  .pill.flow-chg{background:rgba(16,185,129,.22);border-color:rgba(52,211,153,.72);color:#a7f3d0;box-shadow:0 0 14px rgba(16,185,129,.25)}
+  .pill.flow-chg b{color:#6ee7b7}
+  .pill.flow-dis{background:rgba(245,158,11,.2);border-color:rgba(251,191,36,.65);color:#fde68a;box-shadow:0 0 12px rgba(245,158,11,.2)}
+  .pill.flow-dis b{color:#fcd34d}
 
   .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
   .dot.ok{background:var(--em-bright);box-shadow:0 0 8px var(--em)}
@@ -158,6 +162,48 @@
     fill:none;stroke:var(--em-bright);stroke-width:11;stroke-linecap:round;
     transition:stroke-dashoffset .4s ease, stroke .3s;
     filter:drop-shadow(0 0 8px rgba(16,185,129,.55));
+  }
+  .gauge-arc.is-chg{animation:chgPulse 1.8s ease-in-out infinite}
+  .gauge-arc.is-dis{filter:drop-shadow(0 0 9px rgba(245,158,11,.55))}
+  @keyframes chgPulse{
+    0%,100%{filter:drop-shadow(0 0 7px rgba(16,185,129,.45))}
+    50%{filter:drop-shadow(0 0 16px rgba(52,211,153,.95))}
+  }
+  .flow-bar{
+    display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
+    margin:4px 0 2px;padding:7px 8px;border-radius:10px;
+    background:rgba(9,16,23,.72);border:1px solid var(--border);
+  }
+  .flow-node{
+    font-size:10.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;
+    padding:3px 7px;border-radius:6px;border:1px solid var(--border);
+    color:var(--muted);background:var(--panel3);white-space:nowrap;
+    transition:color .2s,border-color .2s,background .2s;
+  }
+  .flow-node.on-chg{color:var(--em-bright);border-color:rgba(52,211,153,.6);background:rgba(16,185,129,.16)}
+  .flow-node.on-dis{color:var(--warn-bright);border-color:rgba(251,191,36,.6);background:rgba(245,158,11,.15)}
+  .flow-node.on-idle{color:#cbd5e1;border-color:#34495e}
+  .flow-track{
+    position:relative;flex:1;min-width:22px;height:4px;border-radius:999px;
+    background:#1a2836;overflow:hidden;
+  }
+  .flow-dot{
+    position:absolute;top:0;left:0;width:16px;height:4px;border-radius:999px;
+    opacity:0;
+  }
+  .flow-track.is-chg{background:rgba(16,185,129,.22)}
+  .flow-track.is-chg .flow-dot{
+    opacity:1;background:var(--em-bright);box-shadow:0 0 8px var(--em-bright);
+    animation:flowSlide 1.15s linear infinite;
+  }
+  .flow-track.is-dis{background:rgba(245,158,11,.22)}
+  .flow-track.is-dis .flow-dot{
+    opacity:1;background:var(--warn-bright);box-shadow:0 0 8px var(--warn-bright);
+    animation:flowSlide 1.15s linear infinite;
+  }
+  @keyframes flowSlide{
+    0%{left:-18px}
+    100%{left:100%}
   }
   .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .gauge-pct{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
@@ -395,7 +441,7 @@
   }
   .bnav button svg{width:18px;height:18px}
   .bnav button.active{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.38);color:var(--em-bright)}
-  @media(prefers-reduced-motion:reduce){*{transition:none !important}}
+  @media(prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style>
 </head>
 <body>
@@ -411,7 +457,7 @@
       </div>
       <div>
         <div class="brand-name">DEGZ ShuBatt</div>
-        <div class="brand-sub">BMS-C1 • ThingSet BLE • v3.5</div>
+        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.0</div>
       </div>
     </div>
 
@@ -464,6 +510,7 @@
         <div class="tb-pills">
           <span id="pillBle" class="pill"><span id="connDot" class="dot"></span>BLE: <b id="connTxt">BAĞLI DEĞİL</b></span>
           <span id="pillMode" class="pill">Durum: <b id="topStateTxt">—</b></span>
+          <span id="pillFlow" class="pill">Akım: <b id="topFlowTxt">BOŞTA</b></span>
           <span id="pillTemp" class="pill">Sıcaklık: <b id="topTempTxt">—</b></span>
           <span id="pillDelta" class="pill">Hücre ΔV: <b id="topDeltaTxt">—</b></span>
           <span class="pill" id="lastSeenPill">Son veri: <b id="lastSeen">—</b></span>
@@ -502,6 +549,13 @@
             <div id="socOcvPill" class="pill" style="font-size:11px">OCV tahmini: <b>—</b></div>
             <div id="socRemTxt" style="font-weight:700;font-size:13px;font-variant-numeric:tabular-nums">— Ah / — Ah kalan</div>
             <div id="socModeTxt" class="sub">Bağlantı bekleniyor • — A • — V</div>
+            <div id="flowBar" class="flow-bar" aria-label="Enerji akış yönü">
+              <span id="flowChgNode" class="flow-node">Şarj</span>
+              <span id="flowChgTrack" class="flow-track"><i class="flow-dot"></i></span>
+              <span id="flowBatNode" class="flow-node">Pil</span>
+              <span id="flowLoadTrack" class="flow-track"><i class="flow-dot"></i></span>
+              <span id="flowLoadNode" class="flow-node">Yük</span>
+            </div>
             <div id="socEtaTxt" class="pill" style="margin-top:2px">Kalan süre: <b>—</b></div>
           </div>
 
@@ -510,7 +564,7 @@
             <div class="kpi">
               <div class="kpi-top"><span class="kpi-lbl">Paket Voltajı</span><span id="packCountBadge" class="pill" style="padding:1px 7px;font-size:10.5px">—S</span></div>
               <div id="kpiStackV" class="kpi-val">— V</div>
-              <div id="kpiPackV" class="kpi-sub">Çıkış (PACK): — V</div>
+              <div id="kpiPackV" class="kpi-sub">STACK: — V • PACK: — V</div>
               <canvas id="sparkV" class="spark"></canvas>
             </div>
 
@@ -925,6 +979,15 @@
               <option value="3000" selected>3.0 sn</option>
               <option value="5000">5.0 sn</option>
             </select>
+            <span class="sub">Ölü Bölge:</span>
+            <select id="deadbandA" style="width:auto" title="Şönt termal EMF gürültüsünü bastırmak için akım yönü eşiği">
+              <option value="0.05">0.05 A</option>
+              <option value="0.10">0.10 A</option>
+              <option value="0.15" selected>0.15 A</option>
+              <option value="0.25">0.25 A</option>
+              <option value="0.40">0.40 A</option>
+              <option value="0.50">0.50 A</option>
+            </select>
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;margin-left:auto">
               <input id="chkAutoReconnect" type="checkbox" checked> Oto-Bağlan
             </label>
@@ -940,7 +1003,7 @@
             <input id="manualCmd" type="text" placeholder="Örn: ?Meas  veya  ?Conf  veya  =Conf {&quot;sBalMinVoltage_V&quot;:3.8}">
             <button id="btnSendCmd" class="small primary">Gönder</button>
           </div>
-          <div id="logBox" class="log">DEGZ ShuBatt Web v3.5 hazır.\n</div>
+          <div id="logBox" class="log">DEGZ ShuBatt Web v4.0 hazır.\n</div>
         </div>
       </section>
     </div>
@@ -991,7 +1054,7 @@
   'use strict';
 
   const APP_NAME = 'DEGZ ShuBatt';
-  const APP_VERSION = '3.5';
+  const APP_VERSION = '4.0';
   const TS_SERVICE_UUID  = '00000001-5423-4887-9c6a-14ad27bfc06d';
   const TS_DOWNLINK_UUID = '00000002-5423-4887-9c6a-14ad27bfc06d';
   const TS_UPLINK_UUID   = '00000003-5423-4887-9c6a-14ad27bfc06d';
@@ -1001,6 +1064,9 @@
   const MAX_HISTORY_PTS = 900;         // ~15 dk (1 sn aralık)
   const MAX_CSV_ROWS = 10800;
   const MAX_PERSIST_CSV = 3600;
+  const BOOT_GRACE_MS = 6000;          // Bağlantı sonrası ilk I2C tarama bekleme süresi
+  const GLITCH_CURR_A = 250;           // SC/OC bayrağı yokken yoksayılacak tekil akım sıçraması
+  const VALID_DEADBANDS = [0.05, 0.10, 0.15, 0.25, 0.40, 0.50];
 
   // Gerçek TI BQ76952 SCD eşik tablosu (mV, doğrusal DEĞİL!)
   const BQ_SCD_MV = [10, 20, 40, 60, 80, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500];
@@ -1122,6 +1188,7 @@
       protoMode: p.protoMode === 'slip' ? 'slip' : 'raw',
       chunkSize: [20, 64, 128, 200].includes(Number(p.chunkSize)) ? Number(p.chunkSize) : 20,
       pollInterval: [1500, 3000, 5000].includes(Number(p.pollInterval)) ? Number(p.pollInterval) : 3000,
+      deadbandA: VALID_DEADBANDS.includes(Number(p.deadbandA)) ? Number(p.deadbandA) : 0.15,
     };
   }
   const prefs = loadPrefs();
@@ -1146,7 +1213,8 @@
 
   const state = {
     meas: {}, conf: {}, device: {}, input: {},
-    lastRx: 0, lastLiveTs: 0, liveCount: 0,
+    lastRx: 0, lastLiveTs: 0, liveCount: 0, connTs: 0, glitchCount: 0,
+    bootGraceShown: false,
     lastValidStackV: null,
     expectedS: prefs.expectedS,
     stats: resetStatsObj(),
@@ -1433,6 +1501,34 @@
     return { active, trimmedCount, interiorZeroIndices, allZeroFault: false };
   }
 
+  // === v4.0 Saf Ölçüm & Güvenlik Yardımcıları ===
+  function computePackVoltage(validVolts, interiorZeroCount, allZeroFault, stackV) {
+    if (Array.isArray(validVolts) && validVolts.length > 0 && interiorZeroCount === 0 && !allZeroFault) {
+      return { valueV: validVolts.reduce((a, b) => a + b, 0), source: 'cells' };
+    }
+    if (isNum(stackV) && stackV > 0.5) return { valueV: stackV, source: 'stack' };
+    return { valueV: null, source: 'none' };
+  }
+
+  function classifyFlow(I, deadbandA, chgBlocked, disBlocked) {
+    if (!isNum(I)) return 'unknown';
+    const db = isNum(deadbandA) && deadbandA >= 0 ? deadbandA : 0.15;
+    if (I > db) return 'charge';
+    if (I < -db) return 'discharge';
+    if (chgBlocked && disBlocked) return 'blocked';
+    return 'idle';
+  }
+
+  function isGlitchCurrent(I, errFlags) {
+    if (!isNum(I) || Math.abs(I) <= GLITCH_CURR_A) return false;
+    const ef = isNum(errFlags) ? (errFlags >>> 0) : 0;
+    return (ef & ((1 << 2) | (1 << 3) | (1 << 4))) === 0;
+  }
+
+  function isBootGraceActive(connTs, now = Date.now()) {
+    return isNum(connTs) && connTs > 0 && (now - connTs) < BOOT_GRACE_MS;
+  }
+
   function getTemperatureEntries(m) {
     const items = [];
     const valid = t => isNum(t) && t > -100 && t < 200;
@@ -1630,13 +1726,23 @@
   function processMeasSample() {
     const now = Date.now();
     const m = state.meas, s = state.stats;
-    const I = m.rPackCurrent_A, V = m.rStackVoltage_V;
-    if (isNum(V) && V > 0.5) state.lastValidStackV = V;
-    const vForEnergy = isNum(V) && V > 0.5 ? V : state.lastValidStackV;
-
     const meta = getActiveCells(m.rCellVoltages_V);
     state.activeCellsMeta = meta;
     const cells = meta.active;
+    const validVolts = cells.filter(v => isNum(v) && v >= 0.05);
+
+    const rawI = m.rPackCurrent_A;
+    const glitchI = isGlitchCurrent(rawI, m.rErrorFlags);
+    const I = glitchI ? null : rawI;
+    const packVInfo = computePackVoltage(validVolts, meta.interiorZeroIndices.length, meta.allZeroFault, m.rStackVoltage_V);
+    if (packVInfo.valueV !== null && packVInfo.valueV > 0.5) state.lastValidStackV = packVInfo.valueV;
+    const vForEnergy = packVInfo.valueV !== null ? packVInfo.valueV : state.lastValidStackV;
+
+    if (glitchI) {
+      state.glitchCount += 1;
+      addEvent(`Şüpheli akım sıçraması yoksayıldı: ${rawI >= 0 ? '+' : ''}${rawI.toFixed(1)} A (hata bayrağı yok)`, 'warn');
+      logLine(`GLITCH yoksayıldı: rPackCurrent_A=${rawI} A, rErrorFlags=${hex8(m.rErrorFlags || 0)}`);
+    }
 
     if (isNum(m.rBmsState) && m.rBmsState !== state.prevBmsState) {
       const prev = BMS_STATES[state.prevBmsState]?.short || BMS_STATES[state.prevBmsState]?.name;
@@ -1707,7 +1813,7 @@
 
     if (now - state.lastChartTs >= 750) {
       state.lastChartTs = now;
-      if (isNum(I) || isNum(vForEnergy)) {
+      if (!glitchI && (isNum(I) || isNum(vForEnergy))) {
         const ii = isNum(I) ? I : 0, vv = isNum(vForEnergy) ? vForEnergy : 0;
         state.history.push({ t: now, i: ii, v: vv, w: vv * ii });
         if (state.history.length > MAX_HISTORY_PTS) state.history.shift();
@@ -1957,6 +2063,7 @@
     await rxChar.startNotifications();
 
     connected = true; reconnectAttempt = 0;
+    state.connTs = Date.now(); state.glitchCount = 0; state.bootGraceShown = false;
     setConnVisual('ok', 'AKTİF');
     $('btnConnect').textContent = 'Kes';
     $('btnConnect').className = 'danger small';
@@ -2035,7 +2142,7 @@
       try { rxChar.removeEventListener('characteristicvaluechanged', onRxValueChanged); } catch {}
     }
     connected = false; rxChar = null; txChar = null; onRxValueChanged = null;
-    state.stats.lastTs = 0;
+    state.stats.lastTs = 0; state.connTs = 0; state.bootGraceShown = false;
     while (cmdQueue.length > 0) cmdQueue.shift().resolve({ ok: false, code: 'NC', raw: 'Bağlantı kesildi' });
     if (activeCmd) { activeCmd.finish({ ok: false, code: 'NC', raw: 'Bağlantı kesildi' }); activeCmd = null; }
     updateQueueInfo();
@@ -2472,9 +2579,13 @@
       $('sideDevInfo').textContent = `${d.cHardwareVersion || 'v0.4.2'} • ${d.cFirmwareVersion || ''}`.trim();
     }
 
-    // S sayısı & kopuk kablo uyuşmazlık denetimi
-    if (meta.allZeroFault) {
-      setBanner('sMismatchBanner', 'err', 'Tüm hücre kanalları 0.000 V okuyor — balans soketini (J1) ve hücre bağlantılarını kontrol et!');
+    // S sayısı & kopuk kablo uyuşmazlık denetimi (açılışta 6 sn I2C bekleme yumuşatması)
+    const bootGrace = meta.allZeroFault && isBootGraceActive(state.connTs, Date.now());
+    state.bootGraceShown = bootGrace;
+    if (bootGrace) {
+      setBanner('sMismatchBanner', 'info', 'BMS başlatılıyor… İlk hücre taraması bekleniyor (I2C).');
+    } else if (meta.allZeroFault) {
+      setBanner('sMismatchBanner', 'err', 'Tüm hücre kanalları 0.000 V okuyor — balans soketini (J1) ve I2C (-5) bağlantısını kontrol et!');
     } else if (meta.interiorZeroIndices.length) {
       setBanner('sMismatchBanner', 'err', `Olası kopuk hücre kablosu: H${meta.interiorZeroIndices.map(i => i + 1).join(', H')} değeri 0 V okunuyor!`);
     } else if (state.expectedS > 0 && cells.length > 0 && cells.length !== state.expectedS) {
@@ -2520,13 +2631,26 @@
     $('pillMode').className = 'pill ' + stObj.cls;
     $('pillMode').title = isNum(m.rBmsState) ? `rBmsState=${m.rBmsState} (${stObj.name}): ${stObj.desc}` : 'BMS durumu bekleniyor';
 
+    const rawI = m.rPackCurrent_A;
+    const glitchI = isGlitchCurrent(rawI, m.rErrorFlags);
+    const I = glitchI ? null : rawI;
+    const packVInfo = computePackVoltage(validVolts, meta.interiorZeroIndices.length, meta.allZeroFault, m.rStackVoltage_V);
+    const V = packVInfo.valueV;
+    const bmsSt = m.rBmsState;
+    const chgBlocked = isNum(bmsSt) && (bmsSt === 0 || bmsSt === 2 || bmsSt === 4);
+    const disBlocked = isNum(bmsSt) && (bmsSt === 0 || bmsSt === 1 || bmsSt === 4);
+    const flow = classifyFlow(I, prefs.deadbandA, chgBlocked, disBlocked);
+
     // Dairesel SoC
     const soc = m.rSOC_pct, socClamped = isNum(soc) ? Math.max(0, Math.min(100, soc)) : 0;
     const cap = isNum(c.sNominalCapacity_Ah) ? c.sNominalCapacity_Ah : null;
     $('socPctTxt').textContent = isNum(soc) ? `%${soc.toFixed(1)}` : '—%';
     const arc = $('socArc');
     arc.style.strokeDashoffset = (GAUGE_CIRC * (1 - socClamped / 100)).toFixed(2);
-    arc.style.stroke = socClamped < 20 ? 'var(--err)' : (socClamped < 35 ? 'var(--warn)' : 'var(--em-bright)');
+    arc.setAttribute('class', 'gauge-arc' + (flow === 'charge' ? ' is-chg' : (flow === 'discharge' ? ' is-dis' : '')));
+    arc.style.stroke = socClamped < 20
+      ? 'var(--err)'
+      : (flow === 'discharge' ? 'var(--warn-bright)' : (socClamped < 35 ? 'var(--warn)' : 'var(--em-bright)'));
     const remAh = (isNum(soc) && cap) ? (cap * socClamped / 100) : null;
     $('socRemTxt').textContent = `${remAh !== null ? remAh.toFixed(1) : '—'} Ah / ${cap !== null ? cap.toFixed(1) : '—'} Ah kalan`;
 
@@ -2552,32 +2676,66 @@
       const ob = document.createElement('b'); ob.textContent = '—'; socOcvPill.appendChild(ob);
     }
 
-    const I = m.rPackCurrent_A, V = m.rStackVoltage_V;
-    const bmsSt = m.rBmsState;
-    const chgBlocked = isNum(bmsSt) && (bmsSt === 0 || bmsSt === 2 || bmsSt === 4);
-    const disBlocked = isNum(bmsSt) && (bmsSt === 0 || bmsSt === 1 || bmsSt === 4);
-    const modeLabel = !isNum(I)
-      ? 'Bekleniyor'
-      : (I > 0.15 ? 'Şarj Modu'
-        : (I > 0.05 ? 'Düşük Şarj'
-          : (I < -0.15 ? 'Deşarj Modu'
-            : (I < -0.05 ? 'Düşük Deşarj' : (chgBlocked && disBlocked ? 'Çıkış Kapalı' : 'Boşta')))));
+    const modeLabel = glitchI
+      ? 'Sıçrama Yoksayıldı'
+      : (flow === 'charge' ? 'Şarj Modu'
+        : (flow === 'discharge' ? 'Deşarj Modu'
+          : (flow === 'blocked' ? 'Çıkış Kapalı'
+            : (flow === 'idle' ? 'Boşta' : 'Bekleniyor'))));
     const gaugeLbl = (!connected && state.lastRx > 0)
       ? 'BAĞLANTI YOK'
-      : (!isNum(I) ? stObj.short
-        : (I > 0.15 ? 'ŞARJ OLUYOR'
-          : (I > 0.05 ? 'DÜŞÜK ŞARJ'
-            : (I < -0.15 ? 'DEŞARJ'
-              : (I < -0.05 ? 'DÜŞÜK DEŞ' : (chgBlocked && disBlocked ? 'KAPALI' : 'BOŞTA'))))));
+      : (glitchI ? 'VERİ ATLANDI'
+        : (flow === 'charge' ? '⚡ ŞARJ OLUYOR'
+          : (flow === 'discharge' ? 'DEŞARJ'
+            : (flow === 'blocked' ? 'KAPALI'
+              : (flow === 'idle' ? 'BOŞTA' : stObj.short)))));
     $('socStateLbl').textContent = gaugeLbl;
     $('socModeTxt').textContent = `${modeLabel} • ${isNum(I) ? (I >= 0 ? '+' : '') + I.toFixed(2) + ' A' : '— A'} • ${isNum(V) ? V.toFixed(2) + ' V' : '— V'}`;
 
+    // Güç akış çubuğu (Şarj → Pil → Yük)
+    $('flowChgNode').className = 'flow-node' + (flow === 'charge' ? ' on-chg' : '');
+    $('flowChgTrack').className = 'flow-track' + (flow === 'charge' ? ' is-chg' : '');
+    $('flowBatNode').className = 'flow-node' + (flow === 'charge' ? ' on-chg' : (flow === 'discharge' ? ' on-dis' : (flow === 'idle' ? ' on-idle' : '')));
+    $('flowLoadTrack').className = 'flow-track' + (flow === 'discharge' ? ' is-dis' : '');
+    $('flowLoadNode').className = 'flow-node' + (flow === 'discharge' ? ' on-dis' : '');
+
+    // Üst çubuk canlı akış rozeti & mobil alt başlık
+    const pillFlow = $('pillFlow'), topFlowTxt = $('topFlowTxt');
+    if (glitchI) {
+      pillFlow.className = 'pill warn';
+      topFlowTxt.textContent = 'ATLANDI';
+      pillFlow.title = `Şüpheli sıçrama yoksayıldı: ${rawI.toFixed(1)} A`;
+    } else if (flow === 'charge') {
+      pillFlow.className = 'pill flow-chg';
+      topFlowTxt.textContent = `⚡ ŞARJ +${I.toFixed(2)} A`;
+      pillFlow.title = `Ölü bölge: ±${prefs.deadbandA.toFixed(2)} A`;
+    } else if (flow === 'discharge') {
+      pillFlow.className = 'pill flow-dis';
+      topFlowTxt.textContent = `↓ DEŞARJ ${I.toFixed(2)} A`;
+      pillFlow.title = `Ölü bölge: ±${prefs.deadbandA.toFixed(2)} A`;
+    } else if (flow === 'blocked' || (flow === 'idle' && chgBlocked)) {
+      pillFlow.className = 'pill err';
+      topFlowTxt.textContent = flow === 'blocked' ? 'KAPALI' : 'ŞARJ BLOKE';
+      pillFlow.title = `Ölü bölge: ±${prefs.deadbandA.toFixed(2)} A`;
+    } else {
+      pillFlow.className = 'pill';
+      topFlowTxt.textContent = flow === 'idle' ? 'BOŞTA' : '—';
+      pillFlow.title = `Ölü bölge: ±${prefs.deadbandA.toFixed(2)} A`;
+    }
+    if (connected) {
+      const mFlow = flow === 'charge' ? `⚡ +${I.toFixed(2)} A`
+        : (flow === 'discharge' ? `↓ ${I.toFixed(2)} A`
+          : (glitchI ? 'ATLANDI' : (flow === 'idle' ? 'BOŞTA' : 'AKTİF')));
+      $('mobileSub').textContent = `AKTİF • ${mFlow}`;
+    }
+
+    const etaThresh = Math.max(prefs.deadbandA, 0.25);
     const etaEl = $('socEtaTxt');
     etaEl.textContent = ''; etaEl.append('Kalan süre: ');
-    if (remAh !== null && isNum(I) && I < -0.25) {
+    if (remAh !== null && isNum(I) && I < -etaThresh) {
       const hrs = remAh / (-I), h = Math.floor(hrs), mn = Math.round((hrs - h) * 60);
       const b = document.createElement('b'); b.textContent = h > 99 ? '>99 sa' : `~${h}s ${mn}d`; etaEl.appendChild(b);
-    } else if (cap && remAh !== null && isNum(I) && I > 0.25) {
+    } else if (cap && remAh !== null && isNum(I) && I > etaThresh) {
       const hrs = (cap - remAh) / I, h = Math.floor(hrs), mn = Math.round((hrs - h) * 60);
       etaEl.textContent = ''; etaEl.append('Tam dolum: ');
       const b = document.createElement('b'); b.textContent = `~${h}s ${mn}d`; etaEl.appendChild(b);
@@ -2586,21 +2744,28 @@
     }
 
     // KPI'lar
-    $('packCountBadge').textContent = cells.length ? `${cells.length}S` : '—S';
+    $('packCountBadge').textContent = cells.length ? (packVInfo.source === 'cells' ? `${cells.length}S • Σ` : `${cells.length}S`) : '—S';
+    $('packCountBadge').title = packVInfo.source === 'cells'
+      ? 'Hücre ADC toplamı (Σ Hücreler) gösteriliyor'
+      : 'BMS rStackVoltage_V gösteriliyor';
     $('kpiStackV').textContent = isNum(V) ? `${V.toFixed(2)} V` : '— V';
-    $('kpiPackV').textContent = `Çıkış (PACK): ${isNum(m.rPackVoltage_V) ? m.rPackVoltage_V.toFixed(2) + ' V' : '— V'}`;
+    $('kpiPackV').textContent = `STACK: ${isNum(m.rStackVoltage_V) ? m.rStackVoltage_V.toFixed(2) + ' V' : '— V'} • PACK: ${isNum(m.rPackVoltage_V) ? m.rPackVoltage_V.toFixed(2) + ' V' : '— V'}`;
 
-    if (isNum(I)) {
+    if (glitchI) {
+      $('kpiCurrent').textContent = '— A'; $('kpiCurrent').style.color = 'var(--muted)';
+      $('kpiPower').textContent = '— W';
+      $('dirPill').textContent = 'ATLANDI'; $('dirPill').className = 'pill warn';
+      $('dirPill').title = `Yoksayılan ham okuma: ${rawI.toFixed(1)} A`;
+    } else if (isNum(I)) {
       $('kpiCurrent').textContent = `${I >= 0 ? '+' : ''}${I.toFixed(2)} A`;
-      $('kpiCurrent').style.color = I > 0.05 ? 'var(--em-bright)' : (I < -0.05 ? 'var(--warn-bright)' : 'var(--text)');
-      if (I > 0.15) { $('dirPill').textContent = 'ŞARJ'; $('dirPill').className = 'pill em'; }
-      else if (I > 0.05) { $('dirPill').textContent = 'DÜŞÜK ŞARJ'; $('dirPill').className = 'pill em'; }
-      else if (I < -0.15) { $('dirPill').textContent = 'DEŞARJ'; $('dirPill').className = 'pill warn'; }
-      else if (I < -0.05) { $('dirPill').textContent = 'DÜŞÜK DEŞ'; $('dirPill').className = 'pill warn'; }
+      $('kpiCurrent').style.color = flow === 'charge' ? 'var(--em-bright)' : (flow === 'discharge' ? 'var(--warn-bright)' : 'var(--text)');
+      if (flow === 'charge') { $('dirPill').textContent = '⚡ ŞARJ'; $('dirPill').className = 'pill em'; }
+      else if (flow === 'discharge') { $('dirPill').textContent = '↓ DEŞARJ'; $('dirPill').className = 'pill warn'; }
       else {
-        $('dirPill').textContent = chgBlocked ? 'ŞARJ BLOKE' : 'BOŞTA';
+        $('dirPill').textContent = flow === 'blocked' ? 'KAPALI' : (chgBlocked ? 'ŞARJ BLOKE' : 'BOŞTA');
         $('dirPill').className = 'pill ' + (chgBlocked ? 'err' : '');
       }
+      $('dirPill').title = `Ölü bölge: ±${prefs.deadbandA.toFixed(2)} A`;
       if (isNum(V)) {
         const w = V * I;
         $('kpiPower').textContent = `${w > 0.5 ? '+' : ''}${w.toFixed(0)} W`;
@@ -2673,6 +2838,12 @@
     renderCellsAndTemps();
 
     const devGrid = $('devGrid'); devGrid.innerHTML = '';
+    const stackPackDiff = (isNum(m.rStackVoltage_V) && isNum(m.rPackVoltage_V))
+      ? `${(m.rStackVoltage_V - m.rPackVoltage_V >= 0 ? '+' : '') + (m.rStackVoltage_V - m.rPackVoltage_V).toFixed(2)} V`
+      : '—';
+    const sumStackDiff = (packVInfo.source === 'cells' && isNum(m.rStackVoltage_V))
+      ? `Σ−STACK: ${(packVInfo.valueV - m.rStackVoltage_V >= 0 ? '+' : '') + (packVInfo.valueV - m.rStackVoltage_V).toFixed(2)} V`
+      : null;
     const rows = [
       ['Kart Adı', `${APP_NAME} (v${APP_VERSION})`],
       ['Üretici', d.cManufacturer || '—'],
@@ -2680,6 +2851,9 @@
       ['Donanım / Yazılım', `${d.cHardwareVersion || '—'} / ${d.cFirmwareVersion || '—'}`],
       ['Şönt Direnci', `${Math.round(getShuntOhm() * 1e6)} µΩ${isNum(c.sShuntResistance_Ohm) ? ' (BMS)' : ' (vars.)'}`],
       ['Beklenen / Aktif', `${state.expectedS ? state.expectedS + 'S' : '—'} / ${cells.length ? cells.length + 'S' : '—'}`],
+      ['Ölü Bölge', `±${prefs.deadbandA.toFixed(2)} A`],
+      ['Glitch Yoksayılan', String(state.glitchCount)],
+      ['STACK / PACK Farkı', sumStackDiff ? `${stackPackDiff} (${sumStackDiff})` : stackPackDiff],
       ['Bağlantı', connected ? 'BLE (ThingSet)' : 'Bağlı Değil'],
       ['BLE Paket Boyutu', `${$('chunkSize').value} B`],
       ['Sınır Referansı', '60 V (NMC ≤14S) • 70–100 A'],
@@ -2742,7 +2916,11 @@
     const balMask = isNum(m.rBalancingStatus) ? (m.rBalancingStatus >>> 0) : 0;
 
     if (meta.allZeroFault) {
-      setBanner('cellFilterNote', 'err', `BMS ${meta.trimmedCount} kanalın tamamını 0.000 V okuyor. Balans soketini (J1) ve hücre bağlantılarını kontrol et.`);
+      if (isBootGraceActive(state.connTs, Date.now())) {
+        setBanner('cellFilterNote', 'info', 'BMS başlatılıyor… İlk hücre taraması bekleniyor (I2C).');
+      } else {
+        setBanner('cellFilterNote', 'err', `BMS ${meta.trimmedCount} kanalın tamamını 0.000 V okuyor. Balans soketini (J1) ve I2C (-5) bağlantısını kontrol et.`);
+      }
     } else if (meta.trimmedCount > 0) {
       setBanner('cellFilterNote', 'info', `Ham dizideki sondaki ${meta.trimmedCount} adet boş kanal (0.000 V) otomatik gizlendi. Aktif paket: ${arr.length}S.`);
     } else {
@@ -2751,9 +2929,13 @@
 
     const grid = $('cellGrid'), spreadList = $('spreadList');
     if (!arr.length) {
-      grid.innerHTML = meta.allZeroFault
-        ? '<div class="sub" style="grid-column:1/-1;color:#fca5a5">Tüm hücre kanalları 0.000 V! Balans soketini kontrol et.</div>'
-        : '<div class="sub" style="grid-column:1/-1">Hücre verisi bekleniyor… DEGZ ShuBatt kartına bağlan.</div>';
+      if (meta.allZeroFault) {
+        grid.innerHTML = isBootGraceActive(state.connTs, Date.now())
+          ? '<div class="sub" style="grid-column:1/-1">BMS başlatılıyor… İlk hücre okuması bekleniyor.</div>'
+          : '<div class="sub" style="grid-column:1/-1;color:#fca5a5">Tüm hücre kanalları 0.000 V! Balans soketini (J1) kontrol et.</div>';
+      } else {
+        grid.innerHTML = '<div class="sub" style="grid-column:1/-1">Hücre verisi bekleniyor… DEGZ ShuBatt kartına bağlan.</div>';
+      }
       spreadList.innerHTML = '<div class="sub">Karşılaştırma için hücre verisi bekleniyor…</div>';
       $('kpiDeltaV').textContent = '— mV'; $('topDeltaTxt').textContent = '—';
       $('kpiCellRange').textContent = 'Min: — V • Maks: — V';
@@ -3029,8 +3211,11 @@
     ctx.fillText('0% SoC', pad.l, h - 5); ctx.textAlign = 'right'; ctx.fillText('100% SoC', w - pad.r, h - 5);
   }
 
-  // === Son Veri Tazelik Kontrolü ===
+  // === Son Veri Tazelik & Açılış Bekleme Kontrolü ===
   setInterval(() => {
+    if (state.activeCellsMeta.allZeroFault && state.bootGraceShown && !isBootGraceActive(state.connTs, Date.now())) {
+      renderAll();
+    }
     if (!state.lastRx) return;
     const sec = Math.floor((Date.now() - state.lastRx) / 1000);
     $('lastSeen').textContent = sec <= 1 ? 'az önce' : `${sec} sn`;
@@ -3043,11 +3228,19 @@
   $('protoMode').value = prefs.protoMode;
   $('chunkSize').value = String(prefs.chunkSize);
   $('pollInterval').value = String(prefs.pollInterval);
+  $('deadbandA').value = prefs.deadbandA.toFixed(2);
   $('chkAutoReconnect').checked = prefs.autoReconnect;
 
   $('protoMode').addEventListener('change', () => { prefs.protoMode = $('protoMode').value; savePrefs(); });
   $('chunkSize').addEventListener('change', () => { prefs.chunkSize = Number($('chunkSize').value); savePrefs(); });
   $('pollInterval').addEventListener('change', () => { prefs.pollInterval = Number($('pollInterval').value); savePrefs(); startPolling(); });
+  $('deadbandA').addEventListener('change', () => {
+    const v = Number($('deadbandA').value);
+    prefs.deadbandA = VALID_DEADBANDS.includes(v) ? v : 0.15;
+    savePrefs();
+    renderAll();
+    toast(`Akım ölü bölgesi ±${prefs.deadbandA.toFixed(2)} A olarak ayarlandı.`);
+  });
   $('chkAutoReconnect').addEventListener('change', () => { prefs.autoReconnect = $('chkAutoReconnect').checked; savePrefs(); });
 
   $('btnConnect').addEventListener('click', () => connected ? disconnectBle() : connectBle());
@@ -3065,7 +3258,7 @@
   $('btnResetStats').addEventListener('click', async () => {
     if (!(await uiConfirm('Oturum enerji sayaçları (Ah/Wh), grafik geçmişi, CSV kayıtları ve iç direnç tahminleri sıfırlansın mı?', 'Sayaçları Sıfırla', 'danger', 'Sıfırla'))) return;
     state.stats = resetStatsObj(); state.history = []; state.csvRows = []; state.irEst = []; state.packIrEst = null; state.lastChartTs = 0;
-    state.lastValidStackV = null; hoverChartIdx = -1; $('chartTip').classList.remove('show');
+    state.lastValidStackV = null; state.glitchCount = 0; hoverChartIdx = -1; $('chartTip').classList.remove('show');
     await saveSessionNow();
     renderAll(); toast('Oturum sayaçları sıfırlandı.');
   });
