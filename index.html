@@ -32,7 +32,7 @@
     --r:14px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;min-height:100%;background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4}
+  html,body{margin:0;min-height:100%;overflow-x:hidden;background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4}
 
   /* Uygulama İskeleti (Mobil: üst bar + alt bar | Masaüstü: sol menü + üst şerit) */
   .shell{display:flex;min-height:100vh}
@@ -62,18 +62,22 @@
   .nav-btn svg{width:17px;height:17px;flex-shrink:0}
   .side-foot{padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 
-  .main{flex:1;min-width:0;display:flex;flex-direction:column;padding-bottom:82px}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 
   /* Üst Çubuk */
   .topbar{
     position:sticky;top:0;z-index:30;
-    background:rgba(11,17,24,.88);backdrop-filter:blur(12px);
+    background:rgba(11,17,24,.9);backdrop-filter:blur(12px);
     border-bottom:1px solid var(--border);
-    padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+    padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;
+    display:flex;flex-wrap:nowrap;gap:8px;align-items:center;justify-content:space-between;
   }
-  .tb-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .tb-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden}
+  .tb-brand-mobile{min-width:0;max-width:100%}
+  .tb-brand-mobile > div{min-width:0}
+  .tb-brand-mobile .brand-name,.tb-brand-mobile .brand-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tb-pills{display:none;flex-wrap:wrap;gap:6px;align-items:center}
-  .tb-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tb-actions{display:flex;gap:5px;align-items:center;flex-wrap:nowrap;flex-shrink:0}
 
   .pill{
     display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
@@ -105,8 +109,10 @@
     .sidebar{display:flex}
     .bnav{display:none !important}
     .main{padding-bottom:28px}
+    .topbar{padding:10px 14px;flex-wrap:wrap}
     .tb-brand-mobile{display:none !important}
     .tb-pills{display:flex}
+    .tb-actions{gap:6px}
     .content{padding:16px 20px}
   }
 
@@ -114,7 +120,7 @@
   .card{
     background:linear-gradient(180deg, rgba(22,34,48,.75), rgba(15,24,34,.92));
     border:1px solid var(--border);border-radius:var(--r);padding:14px;
-    box-shadow:0 8px 24px rgba(0,0,0,.22);
+    box-shadow:0 8px 24px rgba(0,0,0,.22);min-width:0;
   }
   .card.em-card{border-color:var(--border-em);box-shadow:0 0 28px rgba(16,185,129,.08)}
   .sec-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -148,8 +154,23 @@
   .banner.info{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.42);color:#bae6fd}
 
   /* ANA SAYFA */
-  .overview-grid{display:grid;grid-template-columns:1fr;gap:12px}
-  @media(min-width:920px){.overview-grid{grid-template-columns:288px 1fr}}
+  .home-top{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"soc" "mos" "kpi";
+    gap:12px;
+  }
+  .soc-card{grid-area:soc}
+  .mos-card{grid-area:mos}
+  .kpi-grid{grid-area:kpi}
+  @media(min-width:920px){
+    .home-top{
+      grid-template-columns:288px minmax(0,1fr);
+      grid-template-areas:
+        "soc kpi"
+        "mos mos";
+    }
+  }
   .soc-card{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;gap:6px;padding:16px 14px;
@@ -214,16 +235,17 @@
   .kpi{
     background:var(--panel3);border:1px solid var(--border);border-radius:12px;
     padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;
+    min-width:0;overflow:hidden;
   }
-  .kpi-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .kpi-top{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
   .kpi-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.45px;font-weight:700}
-  .kpi-val{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  .kpi-val{font-size:clamp(19px,4.5vw,24px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
   .kpi-val.em{color:var(--em-bright)}
-  .kpi-sub{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .kpi-sub{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   .spark{width:100%;height:34px;display:block;margin-top:2px}
 
-  .two-col{display:grid;grid-template-columns:1fr;gap:12px}
-  @media(min-width:920px){.two-col{grid-template-columns:1fr 1.18fr}}
+  .two-col{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  @media(min-width:920px){.two-col{grid-template-columns:minmax(0,1fr) minmax(0,1.18fr)}}
 
   .prot-list{display:grid;grid-template-columns:1fr;gap:6px}
   @media(min-width:560px){.prot-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -240,11 +262,20 @@
   .st-warn{color:var(--warn-bright)}
   .st-muted{color:var(--muted)}
 
-  .mos-row{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:9px 11px;background:var(--panel3);border:1px solid var(--border);border-radius:10px;
+  .mos-card.is-unlocked{border-color:rgba(245,158,11,.55);box-shadow:0 0 22px rgba(245,158,11,.1)}
+  .mos-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  @media(min-width:560px){.mos-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+  .mos-ctrl-box{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 12px;min-height:58px;background:var(--panel3);border:1px solid var(--border);
+    border-radius:11px;transition:border-color .2s,background .2s;
   }
-  .mos-badge{padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.4px}
+  .mos-ctrl-box.is-on{border-color:rgba(16,185,129,.42);background:rgba(16,185,129,.06)}
+  .mos-ctrl-box.is-blk{border-color:rgba(239,68,68,.48);background:rgba(239,68,68,.07)}
+  .mos-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .mos-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .mos-name{font-weight:700;font-size:13.5px}
+  .mos-badge{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.35px;white-space:nowrap}
   .mos-on{background:rgba(16,185,129,.22);border:1px solid rgba(16,185,129,.55);color:var(--em-bright)}
   .mos-off{background:rgba(131,151,173,.16);border:1px solid var(--border);color:var(--muted)}
   .mos-blk{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.55);color:#fca5a5}
@@ -313,20 +344,24 @@
     display:flex;align-items:center;justify-content:space-between;gap:12px;
     padding:10px 12px;background:var(--panel3);border:1px solid var(--border);border-radius:11px;
   }
-  .sw-right{display:flex;align-items:center;gap:10px}
+  .switch-row > div:first-child{min-width:0}
+  .sw-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
   .sw-state{font-size:11.5px;font-weight:800;letter-spacing:.4px}
-  .switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+  .switch{position:relative;display:inline-block;width:48px;height:28px;flex-shrink:0}
+  .switch.switch-lg{width:54px;height:30px}
   .switch input{opacity:0;width:0;height:0}
   .slider{
     position:absolute;inset:0;cursor:pointer;background:#263547;border:1px solid #364b63;
     border-radius:999px;transition:.2s;
   }
   .slider::before{
-    content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;
+    content:"";position:absolute;height:20px;width:20px;left:3px;top:3px;
     background:#cbd5e1;border-radius:50%;transition:.2s;
   }
+  .switch.switch-lg .slider::before{height:22px;width:22px}
   .switch input:checked + .slider{background:rgba(16,185,129,.35);border-color:var(--em)}
   .switch input:checked + .slider::before{transform:translateX(20px);background:var(--em-bright);box-shadow:0 0 8px var(--em)}
+  .switch.switch-lg input:checked + .slider::before{transform:translateX(24px)}
   .switch input:disabled + .slider{opacity:.4;cursor:not-allowed}
 
   /* Form / Sihirbaz / Tablo */
@@ -353,11 +388,13 @@
   .calc-item .v.warn{color:var(--warn-bright)}
   .calc-item .v.err{color:#f87171}
 
+  .diff-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
   table.diff{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:9px}
   table.diff th,table.diff td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left;font-variant-numeric:tabular-nums}
   table.diff th{color:var(--muted);font-size:11px;text-transform:uppercase}
 
   /* Grafik Kapsayıcı & Tooltip */
+  .chart-ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .chart-wrap{position:relative}
   canvas.chart{width:100%;height:205px;display:block;background:#091017;border-radius:10px;border:1px solid var(--border);touch-action:none}
   .chart-tip{
@@ -385,10 +422,22 @@
     background:var(--panel3);border:1px solid var(--border);border-radius:11px;
     padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
   }
-  .kv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:12.5px}
-  @media(min-width:640px){.kv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  .kv{display:flex;justify-content:space-between;border-bottom:1px solid rgba(34,50,68,.65);padding:5px 0;gap:8px}
-  .kv span{color:var(--muted)}.kv b{font-variant-numeric:tabular-nums;text-align:right}
+  .kv-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 14px;font-size:12.5px}
+  @media(min-width:560px){.kv-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}}
+  @media(min-width:920px){.kv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kv{display:flex;justify-content:space-between;border-bottom:1px solid rgba(34,50,68,.65);padding:5px 0;gap:8px;min-width:0}
+  .kv span{color:var(--muted);flex-shrink:0}.kv b{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+
+  .console-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;align-items:end}
+  .opt-item{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .opt-item .sub{font-size:11px}
+  .opt-chk{grid-column:span 2;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;padding-top:2px}
+  @media(min-width:760px){
+    .console-opts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+    .opt-item{flex-direction:row;align-items:center;gap:6px}
+    .opt-item select{width:auto}
+    .opt-chk{grid-column:auto;margin-left:auto;padding-top:0}
+  }
 
   .log{
     background:#070c12;border:1px solid var(--border);border-radius:10px;
@@ -436,11 +485,47 @@
   }
   .bnav button{
     background:transparent;border:1px solid transparent;color:var(--muted);
-    display:flex;flex-direction:column;align-items:center;gap:3px;
-    padding:5px 2px;border-radius:9px;font-size:10.5px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    padding:6px 2px;min-height:48px;min-width:0;border-radius:9px;font-size:10.5px;font-weight:700;
   }
-  .bnav button svg{width:18px;height:18px}
+  .bnav button svg{width:18px;height:18px;flex-shrink:0}
+  .bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bnav button.active{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.38);color:var(--em-bright)}
+
+  /* Mobil (Telefon) Ferahlık & Sıkışmayı Önleme Kuralları */
+  @media(max-width:639px){
+    .soc-card{padding:12px 12px;gap:5px}
+    .gauge-wrap,.gauge-svg{width:138px;height:138px}
+    .gauge-pct{font-size:27px}
+    .gauge-lbl{font-size:9.5px}
+    .chart-ctrls button.xs{min-height:30px;padding:5px 9px}
+  }
+  @media(max-width:519px){
+    .content{padding:10px;gap:10px}
+    .view{gap:10px}
+    .card{padding:12px}
+    .kpi-grid{gap:8px}
+    .kpi{padding:10px;gap:4px}
+    .kpi-lbl{font-size:10px}
+    .kpi-sub{font-size:11px;line-height:1.35}
+    .fgrid{grid-template-columns:minmax(0,1fr);gap:10px}
+    .field.span2{grid-column:auto}
+    .seg button{font-size:11.5px;padding:9px 4px;line-height:1.25;min-height:44px}
+    .cell-grid{gap:8px}
+    .cell-card{padding:9px;gap:6px}
+    .cell-body{gap:8px}
+    .bat-casing{width:28px;height:54px}
+    .cell-pct{font-size:17px}
+    .cell-v{font-size:13px}
+    .cell-meta{font-size:10.5px}
+    .calc-item .v{font-size:15.5px}
+    table.diff{font-size:11.5px}
+    table.diff th,table.diff td{padding:6px 5px}
+  }
+  @media(max-width:419px){
+    .tb-actions button.small{padding:6px 8px;font-size:11.5px}
+    .brand-logo{width:30px !important;height:30px !important}
+  }
   @media(prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style>
 </head>
@@ -457,7 +542,7 @@
       </div>
       <div>
         <div class="brand-name">DEGZ ShuBatt</div>
-        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.0</div>
+        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.1</div>
       </div>
     </div>
 
@@ -518,7 +603,7 @@
       </div>
 
       <div class="tb-actions">
-        <button id="btnInstallPwa" class="info small" style="display:none">Uygulamayı Kur</button>
+        <button id="btnInstallPwa" class="info small" style="display:none" title="Uygulamayı ana ekrana kur">Kur</button>
         <button id="btnRefreshNow" class="ghost small" title="Anlık ölçüm yenile" aria-label="Anlık ölçüm yenile">↻</button>
         <button id="btnConnect" class="primary small">Bağlan</button>
         <button id="btnWakeLock" class="ghost small" title="Ekran kapanmasın">Ekran</button>
@@ -532,7 +617,7 @@
 
       <!-- ==================== 1. ANA SAYFA (ÖZET) ==================== -->
       <section id="view-home" class="view active">
-        <div class="overview-grid">
+        <div class="home-top">
           <!-- Dairesel SoC Kartı -->
           <div class="card em-card soc-card">
             <div class="sec-title" style="justify-content:center;color:var(--em-bright)">BATARYA ŞARJ SEVİYESİ (SoC)</div>
@@ -557,6 +642,42 @@
               <span id="flowLoadNode" class="flow-node">Yük</span>
             </div>
             <div id="socEtaTxt" class="pill" style="margin-top:2px">Kalan süre: <b>—</b></div>
+          </div>
+
+          <!-- Saha MOSFET Hızlı Kontrol Kartı -->
+          <div class="card mos-card" id="homeMosCard">
+            <div class="sec-head" style="margin-bottom:8px">
+              <div class="sec-title">
+                MOSFET Kontrol
+                <span id="homeLockPill" class="pill warn" style="font-size:10px;padding:2px 7px;text-transform:none;letter-spacing:0">🔒 Kilitli</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <button type="button" id="btnHomeUnlockCtrl" class="small ghost">Kilidi Aç</button>
+                <button type="button" id="btnGoCtrl" class="small ghost" title="Balans ve uyku ayarları">Diğer →</button>
+              </div>
+            </div>
+            <div class="mos-grid">
+              <div class="mos-ctrl-box" id="homeChgBox">
+                <div class="mos-info">
+                  <div class="mos-title-row">
+                    <span class="mos-name">Şarj MOSFET</span>
+                    <span id="homeChgPill" class="mos-badge mos-off">—</span>
+                  </div>
+                  <div class="sub">Şarj girişi izni (wChgEnable)</div>
+                </div>
+                <label class="switch switch-lg"><input id="homeSwChg" type="checkbox" disabled aria-label="Ana Ekran Şarj MOSFET"><span class="slider"></span></label>
+              </div>
+              <div class="mos-ctrl-box" id="homeDisBox">
+                <div class="mos-info">
+                  <div class="mos-title-row">
+                    <span class="mos-name">Deşarj MOSFET</span>
+                    <span id="homeDisPill" class="mos-badge mos-off">—</span>
+                  </div>
+                  <div class="sub">Yük / çıkış enerjisi izni (wDisEnable)</div>
+                </div>
+                <label class="switch switch-lg"><input id="homeSwDis" type="checkbox" disabled aria-label="Ana Ekran Deşarj MOSFET"><span class="slider"></span></label>
+              </div>
+            </div>
           </div>
 
           <!-- KPI Kartları -->
@@ -602,41 +723,22 @@
           </div>
         </div>
 
-        <!-- Korumalar + MOSFET & Canlı Grafik -->
+        <!-- Korumalar & Canlı Grafik -->
         <div class="two-col">
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <div class="card">
-              <div class="sec-head">
-                <div class="sec-title">Sistem Korumaları</div>
-                <span id="errHexPill" class="pill">Bayrak: <b>0x00000000</b></span>
-              </div>
-              <div id="errBanner" class="banner" style="margin-bottom:8px"></div>
-              <div id="protList" class="prot-list"></div>
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Sistem Korumaları</div>
+              <span id="errHexPill" class="pill">Bayrak: <b>0x00000000</b></span>
             </div>
-
-            <div class="card">
-              <div class="sec-head">
-                <div class="sec-title">MOSFET Durumu</div>
-                <button type="button" class="small ghost" id="btnGoCtrl">Anahtarlara Git →</button>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                <div class="mos-row">
-                  <span style="font-weight:700;font-size:13px">Şarj MOSFET</span>
-                  <span id="homeChgPill" class="mos-badge mos-off">—</span>
-                </div>
-                <div class="mos-row">
-                  <span style="font-weight:700;font-size:13px">Deşarj MOSFET</span>
-                  <span id="homeDisPill" class="mos-badge mos-off">—</span>
-                </div>
-              </div>
-            </div>
+            <div id="errBanner" class="banner" style="margin-bottom:8px"></div>
+            <div id="protList" class="prot-list"></div>
           </div>
 
           <div class="card">
             <div class="sec-head">
               <div class="sec-title">Güç Akışı &amp; Voltaj Trendi</div>
-              <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-                <div id="chartWinBtns" style="display:flex;gap:3px">
+              <div class="chart-ctrls">
+                <div id="chartWinBtns" style="display:flex;gap:4px">
                   <button type="button" class="xs active" data-win="60">1 dk</button>
                   <button type="button" class="xs ghost" data-win="300">5 dk</button>
                   <button type="button" class="xs ghost" data-win="900">15 dk</button>
@@ -784,7 +886,7 @@
           <div id="wizWarnBanner" class="banner warn" style="margin-bottom:10px"></div>
           <div id="wizBanner" class="banner" style="margin-bottom:10px"></div>
           <button id="btnApplyWizard" class="primary full">Paketi BMS'e Uygula &amp; Doğrula</button>
-          <div id="wizDiffWrap"></div>
+          <div id="wizDiffWrap" class="diff-wrap"></div>
         </div>
       </section>
 
@@ -893,7 +995,7 @@
           <div style="margin-top:14px">
             <button id="btnSaveConf" class="primary full">Değişiklikleri BMS'e Gönder &amp; Doğrula</button>
           </div>
-          <div id="setDiffWrap"></div>
+          <div id="setDiffWrap" class="diff-wrap"></div>
         </div>
 
         <!-- OCV Eğrisi -->
@@ -960,35 +1062,43 @@
             <div class="sec-title">ThingSet Ham Konsol &amp; BLE Tanılama</div>
             <button id="btnClearLog" class="small ghost">Temizle</button>
           </div>
-          <div class="cmd-row">
-            <span class="sub">Protokol:</span>
-            <select id="protoMode" style="width:auto">
-              <option value="raw" selected>ThingSet Metin (\n)</option>
-              <option value="slip">SLIP (0xC0)</option>
-            </select>
-            <span class="sub">Paket (MTU):</span>
-            <select id="chunkSize" style="width:auto">
-              <option value="20" selected>20 B (Güvenli)</option>
-              <option value="64">64 B (Hızlı)</option>
-              <option value="128">128 B (Hızlı)</option>
-              <option value="200">200 B (Maks)</option>
-            </select>
-            <span class="sub">Yedek Sorgu:</span>
-            <select id="pollInterval" style="width:auto">
-              <option value="1500">1.5 sn</option>
-              <option value="3000" selected>3.0 sn</option>
-              <option value="5000">5.0 sn</option>
-            </select>
-            <span class="sub">Ölü Bölge:</span>
-            <select id="deadbandA" style="width:auto" title="Şönt termal EMF gürültüsünü bastırmak için akım yönü eşiği">
-              <option value="0.05">0.05 A</option>
-              <option value="0.10">0.10 A</option>
-              <option value="0.15" selected>0.15 A</option>
-              <option value="0.25">0.25 A</option>
-              <option value="0.40">0.40 A</option>
-              <option value="0.50">0.50 A</option>
-            </select>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;margin-left:auto">
+          <div class="console-opts">
+            <div class="opt-item">
+              <span class="sub">Protokol:</span>
+              <select id="protoMode">
+                <option value="raw" selected>ThingSet Metin (\n)</option>
+                <option value="slip">SLIP (0xC0)</option>
+              </select>
+            </div>
+            <div class="opt-item">
+              <span class="sub">Paket (MTU):</span>
+              <select id="chunkSize">
+                <option value="20" selected>20 B (Güvenli)</option>
+                <option value="64">64 B (Hızlı)</option>
+                <option value="128">128 B (Hızlı)</option>
+                <option value="200">200 B (Maks)</option>
+              </select>
+            </div>
+            <div class="opt-item">
+              <span class="sub">Yedek Sorgu:</span>
+              <select id="pollInterval">
+                <option value="1500">1.5 sn</option>
+                <option value="3000" selected>3.0 sn</option>
+                <option value="5000">5.0 sn</option>
+              </select>
+            </div>
+            <div class="opt-item">
+              <span class="sub">Ölü Bölge:</span>
+              <select id="deadbandA" title="Şönt termal EMF gürültüsünü bastırmak için akım yönü eşiği">
+                <option value="0.05">0.05 A</option>
+                <option value="0.10">0.10 A</option>
+                <option value="0.15" selected>0.15 A</option>
+                <option value="0.25">0.25 A</option>
+                <option value="0.40">0.40 A</option>
+                <option value="0.50">0.50 A</option>
+              </select>
+            </div>
+            <label class="opt-chk">
               <input id="chkAutoReconnect" type="checkbox" checked> Oto-Bağlan
             </label>
           </div>
@@ -1003,7 +1113,7 @@
             <input id="manualCmd" type="text" placeholder="Örn: ?Meas  veya  ?Conf  veya  =Conf {&quot;sBalMinVoltage_V&quot;:3.8}">
             <button id="btnSendCmd" class="small primary">Gönder</button>
           </div>
-          <div id="logBox" class="log">DEGZ ShuBatt Web v4.0 hazır.\n</div>
+          <div id="logBox" class="log">DEGZ ShuBatt Web v4.1 hazır.\n</div>
         </div>
       </section>
     </div>
@@ -1054,7 +1164,7 @@
   'use strict';
 
   const APP_NAME = 'DEGZ ShuBatt';
-  const APP_VERSION = '4.0';
+  const APP_VERSION = '4.1';
   const TS_SERVICE_UUID  = '00000001-5423-4887-9c6a-14ad27bfc06d';
   const TS_DOWNLINK_UUID = '00000002-5423-4887-9c6a-14ad27bfc06d';
   const TS_UPLINK_UUID   = '00000003-5423-4887-9c6a-14ad27bfc06d';
@@ -1501,7 +1611,7 @@
     return { active, trimmedCount, interiorZeroIndices, allZeroFault: false };
   }
 
-  // === v4.0 Saf Ölçüm & Güvenlik Yardımcıları ===
+  // === Saf Ölçüm & Güvenlik Yardımcıları ===
   function computePackVoltage(validVolts, interiorZeroCount, allZeroFault, stackV) {
     if (Array.isArray(validVolts) && validVolts.length > 0 && interiorZeroCount === 0 && !allZeroFault) {
       return { valueV: validVolts.reduce((a, b) => a + b, 0), source: 'cells' };
@@ -2367,6 +2477,8 @@
 
   // === MOSFET, Balans & Uyku Kontrolleri ===
   function syncControlLockState() {
+    $('homeSwChg').disabled = !ctrlUnlocked;
+    $('homeSwDis').disabled = !ctrlUnlocked;
     $('swChg').disabled = !ctrlUnlocked;
     $('swDis').disabled = !ctrlUnlocked;
     $('btnShutdown').disabled = !ctrlUnlocked;
@@ -2375,19 +2487,28 @@
     $('swBalSub').textContent = hasBalEn
       ? 'Otomatik pasif hücre dengeleme izni'
       : 'Bu firmware sBalEnable alanını döndürmedi';
-  }
 
-  $('btnUnlockCtrl').addEventListener('click', () => {
-    ctrlUnlocked = !ctrlUnlocked;
+    $('btnHomeUnlockCtrl').textContent = ctrlUnlocked ? 'Kilitle' : 'Kilidi Aç';
+    $('btnHomeUnlockCtrl').className = ctrlUnlocked ? 'small danger' : 'small ghost';
+    $('homeLockPill').textContent = ctrlUnlocked ? '🔓 Açık' : '🔒 Kilitli';
+    $('homeLockPill').className = 'pill ' + (ctrlUnlocked ? 'em' : 'warn');
+    $('homeMosCard').classList.toggle('is-unlocked', ctrlUnlocked);
+
     $('btnUnlockCtrl').textContent = ctrlUnlocked ? 'Kilitle' : 'Emniyet Kilidini Aç';
     $('btnUnlockCtrl').className = ctrlUnlocked ? 'small danger' : 'small ghost';
     $('ctrlLockStatus').textContent = ctrlUnlocked
       ? 'Dikkat: Kontroller aktif. Değişiklik anında çıkışı kesebilir veya kartı kapatabilir.'
       : 'Sahada yanlışlıkla enerjiyi kesmemek için MOSFET, balans ve kapatma kontrolleri kilitlidir.';
-    syncControlLockState();
-  });
+  }
 
-  async function onSwitchToggle(el, cmdPrefix, key, label) {
+  function toggleCtrlLock() {
+    ctrlUnlocked = !ctrlUnlocked;
+    syncControlLockState();
+  }
+  $('btnHomeUnlockCtrl').addEventListener('click', toggleCtrlLock);
+  $('btnUnlockCtrl').addEventListener('click', toggleCtrlLock);
+
+  async function onSwitchToggle(el, cmdPrefix, key, label, twinId = null) {
     const next = el.checked;
     if (!connected) { el.checked = !next; toast('Önce DEGZ ShuBatt kartına bağlan.', 'warn'); return; }
     if (!(await uiConfirm(`${label} durumunu ${next ? 'AÇMAK' : 'KAPATMAK'} istediğine emin misin?`, 'Anahtar Onayı', next ? 'primary' : 'danger', next ? 'Aç' : 'Kapat'))) {
@@ -2395,12 +2516,15 @@
     }
     const r = await sendCmdWait(`=${cmdPrefix} {"${key}":${next}}`, 3500);
     if (!r.ok) { el.checked = !next; toast(`${label} hatası: ${r.raw}`, 'err'); return; }
+    if (twinId && $(twinId)) $(twinId).checked = next;
     addEvent(`${label}: ${next ? 'AÇILDI' : 'KAPATILDI'}`, next ? 'info' : 'warn');
     await sleep(260);
     await sendCmdWait(`?${cmdPrefix}`, 4000, 1);
   }
-  $('swChg').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wChgEnable', 'Şarj MOSFET'));
-  $('swDis').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wDisEnable', 'Deşarj MOSFET'));
+  $('homeSwChg').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wChgEnable', 'Şarj MOSFET', 'swChg'));
+  $('homeSwDis').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wDisEnable', 'Deşarj MOSFET', 'swDis'));
+  $('swChg').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wChgEnable', 'Şarj MOSFET', 'homeSwChg'));
+  $('swDis').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wDisEnable', 'Deşarj MOSFET', 'homeSwDis'));
   $('swBal').addEventListener('change', e => onSwitchToggle(e.target, 'Conf', 'sBalEnable', 'Otomatik Dengeleme'));
 
   $('btnShutdown').addEventListener('click', async () => {
@@ -2805,20 +2929,27 @@
 
     renderProtections(m.rErrorFlags, balIds.length > 0);
 
-    const setHomeMos = (pillId, cmdVal, blockedByState) => {
-      const p = $(pillId); if (!p) return;
+    const setHomeMos = (pillId, boxId, swId, cmdVal, blockedByState) => {
+      const p = $(pillId), box = $(boxId), sw = $(swId);
+      if (sw && typeof cmdVal === 'boolean') sw.checked = cmdVal;
+      if (!p) return;
+      let st = 'off';
       if (isNum(bmsSt)) {
         if (blockedByState) {
+          st = cmdVal === false ? 'off' : 'blk';
           p.textContent = cmdVal === false ? 'KAPALI' : 'BLOKE';
           p.className = 'mos-badge ' + (cmdVal === false ? 'mos-off' : 'mos-blk');
         } else {
+          st = 'on';
           p.textContent = 'AÇIK'; p.className = 'mos-badge mos-on';
         }
       } else if (typeof cmdVal === 'boolean') {
+        st = cmdVal ? 'on' : 'off';
         p.textContent = cmdVal ? 'AÇIK' : 'KAPALI'; p.className = 'mos-badge ' + (cmdVal ? 'mos-on' : 'mos-off');
       } else {
         p.textContent = '—'; p.className = 'mos-badge mos-off';
       }
+      if (box) box.className = 'mos-ctrl-box' + (st === 'on' ? ' is-on' : (st === 'blk' ? ' is-blk' : ''));
     };
     const setSwitchOnly = (swId, txtId, val) => {
       const sw = $(swId), tx = $(txtId);
@@ -2828,8 +2959,8 @@
         tx.textContent = '—'; tx.className = 'sw-state st-muted';
       }
     };
-    setHomeMos('homeChgPill', inp.wChgEnable, chgBlocked);
-    setHomeMos('homeDisPill', inp.wDisEnable, disBlocked);
+    setHomeMos('homeChgPill', 'homeChgBox', 'homeSwChg', inp.wChgEnable, chgBlocked);
+    setHomeMos('homeDisPill', 'homeDisBox', 'homeSwDis', inp.wDisEnable, disBlocked);
     setSwitchOnly('swChg', 'swChgTxt', inp.wChgEnable);
     setSwitchOnly('swDis', 'swDisTxt', inp.wDisEnable);
     setSwitchOnly('swBal', 'swBalTxt', c.sBalEnable);

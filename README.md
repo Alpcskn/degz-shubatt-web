@@ -1,4 +1,4 @@
-# DEGZ ShuBatt — Web Arayüzü v4.0
+# DEGZ ShuBatt — Web Arayüzü v4.1
 
 Libre Solar **BMS-C1** (`BQ76952` + `ESP32-C3` + ThingSet BLE) tabanlı **DEGZ ShuBatt** kartı için sıfır bağımlılıklı, çevrimdışı kurulabilir (PWA) izleme ve yapılandırma arayüzü.
 
@@ -20,6 +20,11 @@ python -m http.server 8080
 ```
 
 Ardından Chrome veya Edge ile `http://localhost:8080` adresini aç. Güncelleme sonrası eski önbellek takılırsa `Ctrl + Shift + R` yap.
+
+## v4.1 Yenilikleri (Saha & Mobil Tasarım İyileştirmeleri)
+
+- **Ana Ekranda Doğrudan MOSFET Kontrolü:** Emniyet kilidi (`🔒 Kilitli` / `🔓 Açık`), Şarj (`wChgEnable`) ve Deşarj (`wDisEnable`) anahtarları doğrudan ana sayfada; `Ayarlar` sekmesiyle anlık senkronize çalışır.
+- **Telefon Odaklı Ferah Yerleşim:** Mobilde SoC göstergesi hemen altında tam genişlik MOSFET anahtarları gelir; üst çubuk dar ekranlarda taşmaz/çift satıra kırılmaz, form alanları (`Sihirbaz` / `Ayarlar`), cihaz bilgi tablosu ve konsol seçenekleri dar telefonlarda tek kolona düzenli hizalanır, doğrulama tabloları yatay kaydırılabilir.
 
 ## v4.0 Yenilikleri (Canlı Donanım Testleri Sonrası)
 
