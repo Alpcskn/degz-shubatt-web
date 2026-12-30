@@ -153,24 +153,7 @@
   .banner.ok{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.42);color:#a7f3d0}
   .banner.info{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.42);color:#bae6fd}
 
-  /* ANA SAYFA */
-  .home-top{
-    display:grid;
-    grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"soc" "mos" "kpi";
-    gap:12px;
-  }
-  .soc-card{grid-area:soc}
-  .mos-card{grid-area:mos}
-  .kpi-grid{grid-area:kpi}
-  @media(min-width:920px){
-    .home-top{
-      grid-template-columns:288px minmax(0,1fr);
-      grid-template-areas:
-        "soc kpi"
-        "mos mos";
-    }
-  }
+  /* ANA SAYFA (grid düzeni aşağıda home-temp-card ile birlikte) */
   .soc-card{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;gap:6px;padding:16px 14px;
@@ -480,8 +463,8 @@
     position:fixed;left:0;right:0;bottom:0;z-index:50;
     background:rgba(11,17,24,.96);backdrop-filter:blur(12px);
     border-top:1px solid var(--border);
-    display:grid;grid-template-columns:repeat(5,1fr);
-    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));gap:3px;
+    display:grid;grid-template-columns:repeat(3,1fr);
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:6px;
   }
   .bnav button{
     background:transparent;border:1px solid transparent;color:var(--muted);
@@ -491,6 +474,128 @@
   .bnav button svg{width:18px;height:18px;flex-shrink:0}
   .bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bnav button.active{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.38);color:var(--em-bright)}
+
+  /* Kısa Ana Ekran, Alt Sekmeler & Paravan (Akordeon) */
+  .home-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+  @media(min-width:920px){.home-grid{grid-template-columns:288px minmax(0,1fr)}}
+  .home-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .home-kpi4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .go-detail-btn{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 13px;border-radius:12px;background:var(--panel3);border:1px solid var(--border);
+    color:var(--muted);font-size:12.5px;font-weight:600;text-align:left;
+  }
+  .go-detail-btn:hover{border-color:var(--border-em);color:var(--text)}
+  .go-detail-btn b{color:var(--em-bright);white-space:nowrap}
+
+  .sub-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .sub-tab{
+    padding:7px 13px;border-radius:999px;background:var(--panel2);border:1px solid var(--border);
+    color:var(--muted);font-size:12.5px;font-weight:700;white-space:nowrap;flex-shrink:0;
+  }
+  .sub-tab.active{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.55);color:var(--em-bright)}
+  .sub-pane{display:none;flex-direction:column;gap:12px}
+  .sub-pane.active{display:flex}
+
+  .acc-item{
+    background:linear-gradient(180deg, rgba(22,34,48,.72), rgba(15,24,34,.92));
+    border:1px solid var(--border);border-radius:var(--r);overflow:hidden;
+    box-shadow:0 6px 18px rgba(0,0,0,.18);
+  }
+  .acc-head{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:13px 14px;background:transparent;border:none;border-radius:0;
+    color:var(--text);text-align:left;cursor:pointer;
+  }
+  .acc-head:active{transform:none}
+  .acc-title{font-size:13.5px;font-weight:800;color:var(--text)}
+  .acc-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .acc-chev{width:17px;height:17px;color:var(--muted);flex-shrink:0;transition:transform .18s ease}
+  .acc-item.open{border-color:rgba(16,185,129,.35)}
+  .acc-item.open .acc-chev{transform:rotate(90deg);color:var(--em-bright)}
+  .acc-body{display:none;padding:12px 14px 14px;border-top:1px solid var(--border);flex-direction:column;gap:10px}
+  .acc-item.open .acc-body{display:flex}
+
+  .conf-bar{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+    padding:10px 12px;border-radius:12px;background:var(--panel3);border:1px solid var(--border);
+  }
+  .ntc-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  @media(min-width:640px){.ntc-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(min-width:960px){.ntc-strip{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  .ntc-chip{
+    background:var(--panel3);border:1px solid var(--border);border-radius:10px;
+    padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0;
+    transition:border-color .2s,background .2s;
+  }
+  .ntc-chip.is-warn{border-color:rgba(245,158,11,.6);background:rgba(245,158,11,.08)}
+  .ntc-chip.is-err{border-color:rgba(239,68,68,.78);background:rgba(239,68,68,.13);box-shadow:0 0 14px rgba(239,68,68,.18)}
+  .ntc-chip.is-off{opacity:.62;border-style:dashed}
+  .ntc-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+  .ntc-name{font-size:10.5px;font-weight:800;color:#b8cbe0;letter-spacing:.35px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ntc-val{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+  .ntc-meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ntc-tag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;white-space:nowrap}
+  .ntc-tag.on{background:rgba(16,185,129,.18);color:var(--em-bright);border:1px solid rgba(16,185,129,.4)}
+  .ntc-tag.lock{background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.38)}
+  .ntc-tag.off{background:rgba(131,151,173,.16);color:var(--muted);border:1px solid var(--border)}
+
+  /* Kalıcı Kritik Alarm Banner & Tam Ekran Uyarı */
+  .crit-banner{
+    display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    border-radius:12px;padding:12px 14px;cursor:pointer;
+    background:linear-gradient(90deg, rgba(239,68,68,.28), rgba(185,28,28,.22));
+    border:2px solid rgba(248,113,113,.85);color:#fef2f2;
+    box-shadow:0 0 24px rgba(239,68,68,.28);
+    animation:critPulse 1.5s ease-in-out infinite;
+  }
+  .crit-banner.show{display:flex}
+  .crit-banner.is-warn{
+    background:linear-gradient(90deg, rgba(245,158,11,.24), rgba(180,83,9,.2));
+    border-color:rgba(251,191,36,.85);color:#fffbeb;box-shadow:0 0 18px rgba(245,158,11,.22);
+  }
+  .crit-banner b{font-size:13.5px;letter-spacing:.25px}
+  @keyframes critPulse{
+    0%,100%{box-shadow:0 0 14px rgba(239,68,68,.22)}
+    50%{box-shadow:0 0 28px rgba(239,68,68,.55)}
+  }
+
+  .alert-overlay{
+    position:fixed;inset:0;z-index:200;
+    background:rgba(18,5,7,.92);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:16px;
+  }
+  .alert-overlay.show{display:flex}
+  .alert-overlay.is-warn{background:rgba(20,12,4,.9)}
+  .alert-box{
+    width:100%;max-width:480px;max-height:calc(100vh - 32px);overflow:auto;
+    background:linear-gradient(180deg, #2b0f13, #17080b);
+    border:2px solid #ef4444;border-radius:20px;padding:22px 18px;
+    text-align:center;display:flex;flex-direction:column;gap:12px;
+    box-shadow:0 24px 80px rgba(239,68,68,.45);
+  }
+  .alert-overlay.is-warn .alert-box{
+    background:linear-gradient(180deg, #2b1d08, #170f05);
+    border-color:#f59e0b;box-shadow:0 24px 80px rgba(245,158,11,.38);
+  }
+  .alert-icon{font-size:52px;line-height:1}
+  .alert-title{font-size:clamp(22px,6vw,30px);font-weight:900;letter-spacing:.4px;line-height:1.15;color:#fecaca}
+  .alert-overlay.is-warn .alert-title{color:#fde68a}
+  .alert-sub{font-size:13.5px;color:#fee2e2;line-height:1.45}
+  .alert-list{display:flex;flex-direction:column;gap:8px;text-align:left}
+  .alert-item{
+    background:rgba(0,0,0,.35);border:1px solid rgba(248,113,113,.45);
+    border-radius:11px;padding:10px 12px;
+  }
+  .alert-overlay.is-warn .alert-item{border-color:rgba(251,191,36,.45)}
+  .alert-item-title{font-size:14px;font-weight:800;color:#fff}
+  .alert-item-desc{font-size:12.5px;color:#e5e7eb;margin-top:2px}
+  .alert-status{
+    font-size:12.5px;font-weight:700;padding:8px 10px;border-radius:10px;
+    background:rgba(239,68,68,.18);border:1px solid rgba(248,113,113,.4);color:#fecaca;
+  }
+  .alert-actions{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  @media(min-width:460px){.alert-actions{flex-direction:row}.alert-actions button{flex:1}}
 
   /* Mobil (Telefon) Ferahlık & Sıkışmayı Önleme Kuralları */
   @media(max-width:639px){
@@ -542,30 +647,22 @@
       </div>
       <div>
         <div class="brand-name">DEGZ ShuBatt</div>
-        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.1</div>
+        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.2</div>
       </div>
     </div>
 
     <div class="nav-list" id="sideNav">
       <button type="button" class="nav-btn active" data-view="view-home">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
-        <span>Ana Sayfa</span>
+        <span>Özet</span>
       </button>
-      <button type="button" class="nav-btn" data-view="view-cells">
+      <button type="button" class="nav-btn" data-view="view-detail">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="16" height="12" rx="2"/><path d="M21 10v4"/><path d="M7 10v4M11 10v4M15 10v4"/></svg>
-        <span>Hücre İzleme</span>
-      </button>
-      <button type="button" class="nav-btn" data-view="view-wizard">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2L12 16.5 5.7 20.8 8 13.6 2 9.2h7.6z"/></svg>
-        <span>Paket Sihirbazı</span>
+        <span>Detay</span>
       </button>
       <button type="button" class="nav-btn" data-view="view-settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Kontrol &amp; Ayarlar</span>
-      </button>
-      <button type="button" class="nav-btn" data-view="view-logs">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
-        <span>Profiller &amp; Günlük</span>
+        <span>Ayarlar</span>
       </button>
     </div>
 
@@ -611,14 +708,21 @@
     </header>
 
     <div class="content">
+      <div id="criticalBanner" class="crit-banner" role="alert">
+        <div>
+          <b id="criticalBannerTitle">KRİTİK UYARI</b>
+          <div id="criticalBannerSub" class="sub" style="color:inherit;opacity:.92"></div>
+        </div>
+        <button type="button" id="btnReopenAlert" class="xs danger">Detay</button>
+      </div>
       <div id="bleWarnBanner" class="banner warn"></div>
       <div id="sMismatchBanner" class="banner warn"></div>
       <div id="chemMismatchBanner" class="banner warn"></div>
 
-      <!-- ==================== 1. ANA SAYFA (ÖZET) ==================== -->
+      <!-- ==================== 1. ÖZET (KISA ANA EKRAN) ==================== -->
       <section id="view-home" class="view active">
-        <div class="home-top">
-          <!-- Dairesel SoC Kartı -->
+        <div class="home-grid">
+          <!-- Büyük Dairesel SoC Kartı -->
           <div class="card em-card soc-card">
             <div class="sec-title" style="justify-content:center;color:var(--em-bright)">BATARYA ŞARJ SEVİYESİ (SoC)</div>
             <div class="gauge-wrap">
@@ -644,87 +748,135 @@
             <div id="socEtaTxt" class="pill" style="margin-top:2px">Kalan süre: <b>—</b></div>
           </div>
 
-          <!-- Saha MOSFET Hızlı Kontrol Kartı -->
-          <div class="card mos-card" id="homeMosCard">
-            <div class="sec-head" style="margin-bottom:8px">
-              <div class="sec-title">
-                MOSFET Kontrol
-                <span id="homeLockPill" class="pill warn" style="font-size:10px;padding:2px 7px;text-transform:none;letter-spacing:0">🔒 Kilitli</span>
-              </div>
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <div class="home-right">
+            <!-- Saha MOSFET Hızlı Kontrol Kartı -->
+            <div class="card mos-card" id="homeMosCard">
+              <div class="sec-head" style="margin-bottom:8px">
+                <div class="sec-title">
+                  MOSFET Kontrol
+                  <span id="homeLockPill" class="pill warn" style="font-size:10px;padding:2px 7px;gap:4px;text-transform:none;letter-spacing:0"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path id="homeLockShackle" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="homeLockTxt">Kilitli</span></span>
+                </div>
                 <button type="button" id="btnHomeUnlockCtrl" class="small ghost">Kilidi Aç</button>
-                <button type="button" id="btnGoCtrl" class="small ghost" title="Balans ve uyku ayarları">Diğer →</button>
+              </div>
+              <div class="mos-grid">
+                <div class="mos-ctrl-box" id="homeChgBox">
+                  <div class="mos-info">
+                    <div class="mos-title-row">
+                      <span class="mos-name">Şarj MOSFET</span>
+                      <span id="homeChgPill" class="mos-badge mos-off">—</span>
+                    </div>
+                    <div class="sub">Şarj girişi izni</div>
+                  </div>
+                  <label class="switch switch-lg"><input id="homeSwChg" type="checkbox" disabled aria-label="Ana Ekran Şarj MOSFET"><span class="slider"></span></label>
+                </div>
+                <div class="mos-ctrl-box" id="homeDisBox">
+                  <div class="mos-info">
+                    <div class="mos-title-row">
+                      <span class="mos-name">Deşarj MOSFET</span>
+                      <span id="homeDisPill" class="mos-badge mos-off">—</span>
+                    </div>
+                    <div class="sub">Yük / çıkış enerjisi izni</div>
+                  </div>
+                  <label class="switch switch-lg"><input id="homeSwDis" type="checkbox" disabled aria-label="Ana Ekran Deşarj MOSFET"><span class="slider"></span></label>
+                </div>
               </div>
             </div>
-            <div class="mos-grid">
-              <div class="mos-ctrl-box" id="homeChgBox">
-                <div class="mos-info">
-                  <div class="mos-title-row">
-                    <span class="mos-name">Şarj MOSFET</span>
-                    <span id="homeChgPill" class="mos-badge mos-off">—</span>
-                  </div>
-                  <div class="sub">Şarj girişi izni (wChgEnable)</div>
-                </div>
-                <label class="switch switch-lg"><input id="homeSwChg" type="checkbox" disabled aria-label="Ana Ekran Şarj MOSFET"><span class="slider"></span></label>
+
+            <!-- 4 Temel Ölçüm Kartı -->
+            <div class="home-kpi4">
+              <div class="kpi">
+                <div class="kpi-top"><span class="kpi-lbl">Voltaj</span><span id="packCountBadge" class="pill" style="padding:1px 7px;font-size:10.5px">—S</span></div>
+                <div id="kpiStackV" class="kpi-val">— V</div>
+                <div id="kpiHomeDelta" class="kpi-sub">ΔV: — mV</div>
               </div>
-              <div class="mos-ctrl-box" id="homeDisBox">
-                <div class="mos-info">
-                  <div class="mos-title-row">
-                    <span class="mos-name">Deşarj MOSFET</span>
-                    <span id="homeDisPill" class="mos-badge mos-off">—</span>
-                  </div>
-                  <div class="sub">Yük / çıkış enerjisi izni (wDisEnable)</div>
-                </div>
-                <label class="switch switch-lg"><input id="homeSwDis" type="checkbox" disabled aria-label="Ana Ekran Deşarj MOSFET"><span class="slider"></span></label>
+
+              <div class="kpi">
+                <div class="kpi-top"><span class="kpi-lbl">Anlık Akım</span><span id="dirPill" class="pill" style="padding:1px 7px;font-size:10.5px">BOŞTA</span></div>
+                <div id="kpiCurrent" class="kpi-val em">— A</div>
+                <div id="kpiPower" class="kpi-sub">— W</div>
               </div>
+
+              <div class="kpi">
+                <div class="kpi-top"><span class="kpi-lbl">Sıcaklık</span><span id="kpiTempSrc" class="sub">NTC / Kart</span></div>
+                <div id="kpiTempMain" class="kpi-val">— °C</div>
+                <div id="kpiTempSub" class="kpi-sub">MOS: — • Şönt: —</div>
+              </div>
+
+              <div class="kpi">
+                <div class="kpi-top"><span class="kpi-lbl">Durum</span><span id="homeBalBadge" class="pill" style="padding:1px 7px;font-size:10px">PASİF</span></div>
+                <div id="kpiHomeState" class="kpi-val" style="font-size:clamp(16px,4vw,20px)">—</div>
+                <div id="kpiHomeHealth" class="kpi-sub">Koruma bekleniyor</div>
+              </div>
+            </div>
+
+            <button type="button" id="btnGoDetail" class="go-detail-btn">
+              <span>Hücreler, 5 NTC sensörü, korumalar ve grafik</span>
+              <b>Detay →</b>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. DETAY (ALT SEKMELİ CANLI VERİLER) ==================== -->
+      <section id="view-detail" class="view">
+        <div class="sub-tabs" id="detailSubTabs">
+          <button type="button" class="sub-tab active" data-dsub="d-cells">Hücreler</button>
+          <button type="button" class="sub-tab" data-dsub="d-temps">Sıcaklık &amp; Koruma</button>
+          <button type="button" class="sub-tab" data-dsub="d-chart">Grafik &amp; Enerji</button>
+        </div>
+
+        <!-- Detay Alt Sekme 1: Hücreler -->
+        <div id="sub-d-cells" class="sub-pane active">
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title" id="cellsHeaderTitle">Hücre İzleme</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <span class="pill">Min: <b id="cellSummaryMin">—</b></span>
+                <span class="pill">Ort: <b id="cellSummaryAvg">—</b></span>
+                <span class="pill">Maks: <b id="cellSummaryMax">—</b></span>
+                <span id="deltaPill" class="pill">ΔV: <b id="cellSummaryDelta">—</b></span>
+                <span id="balPill" class="pill">Dengeleme: <b id="cellBalTxt">PASİF</b></span>
+              </div>
+            </div>
+            <div id="cellFilterNote" class="banner info" style="margin-bottom:10px"></div>
+            <div id="cellGrid" class="cell-grid">
+              <div class="sub" style="grid-column:1/-1">Hücre verisi bekleniyor… DEGZ ShuBatt kartına bağlan.</div>
+            </div>
+            <div id="kpiPackV" class="sub" style="margin-top:10px;font-variant-numeric:tabular-nums">STACK: — V • PACK: — V</div>
+            <div class="sub" style="margin-top:4px">
+              Hücre yüzdeleri BMS'te kayıtlı OCV eğrisinden hesaplanır. Sondaki boş (0.000 V) kanallar otomatik elenir; ortadaki 0 V okuması kopuk kablo arızası olarak işaretlenir. İç direnç (mΩ), ≥1.5 A anlık akım değişiminde tahmin edilir.
             </div>
           </div>
 
-          <!-- KPI Kartları -->
-          <div class="kpi-grid">
-            <div class="kpi">
-              <div class="kpi-top"><span class="kpi-lbl">Paket Voltajı</span><span id="packCountBadge" class="pill" style="padding:1px 7px;font-size:10.5px">—S</span></div>
-              <div id="kpiStackV" class="kpi-val">— V</div>
-              <div id="kpiPackV" class="kpi-sub">STACK: — V • PACK: — V</div>
-              <canvas id="sparkV" class="spark"></canvas>
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Hücre Yayılım Karşılaştırması</div>
+              <span id="spreadTargetTxt" class="sub">Hedef ΔV: —</span>
             </div>
-
-            <div class="kpi">
-              <div class="kpi-top"><span class="kpi-lbl">Anlık Akım</span><span id="dirPill" class="pill" style="padding:1px 7px;font-size:10.5px">BOŞTA</span></div>
-              <div id="kpiCurrent" class="kpi-val em">— A</div>
-              <div id="kpiAvgRoll" class="kpi-sub">10s ort: — A • Zaman ort: — A</div>
-              <canvas id="sparkI" class="spark"></canvas>
-            </div>
-
-            <div class="kpi">
-              <div class="kpi-top"><span class="kpi-lbl">Anlık Güç</span><span class="sub">W</span></div>
-              <div id="kpiPower" class="kpi-val">— W</div>
-              <div id="kpiPeakTxt" class="kpi-sub">Tepe Deş: — A • Şarj: — A</div>
-              <div id="kpiPackIr" class="kpi-sub">Paket iç direnç: —</div>
-            </div>
-
-            <div class="kpi">
-              <div class="kpi-top"><span class="kpi-lbl">Sıcaklık</span><span class="sub">NTC / Kart</span></div>
-              <div id="kpiTempMain" class="kpi-val">— °C</div>
-              <div id="kpiTempSub" class="kpi-sub">MOSFET: — °C • Çip: — °C</div>
-            </div>
-
-            <div class="kpi">
-              <div class="kpi-top"><span class="kpi-lbl">Hücre Dengesi (ΔV)</span><span id="homeBalBadge" class="pill" style="padding:1px 7px;font-size:10.5px">PASİF</span></div>
-              <div id="kpiDeltaV" class="kpi-val">— mV</div>
-              <div id="kpiCellRange" class="kpi-sub">Min: — V • Maks: — V</div>
-            </div>
-
-            <div class="kpi">
-              <div class="kpi-top"><span class="kpi-lbl">Oturum Enerji</span><span id="persistBadge" class="pill" style="padding:1px 7px;font-size:10px">KALICI</span></div>
-              <div id="kpiDisWh" class="kpi-val">— Wh</div>
-              <div id="kpiAhSub" class="kpi-sub">Deşarj: — Ah • Şarj: — Ah</div>
+            <div id="spreadList" class="spread-list">
+              <div class="sub">Karşılaştırma için hücre verisi bekleniyor…</div>
             </div>
           </div>
         </div>
 
-        <!-- Korumalar & Canlı Grafik -->
-        <div class="two-col">
+        <!-- Detay Alt Sekme 2: Sıcaklık & Koruma -->
+        <div id="sub-d-temps" class="sub-pane">
+          <div class="card" id="homeTempCard">
+            <div class="sec-head" style="margin-bottom:8px">
+              <div class="sec-title">
+                5 NTC &amp; Sıcaklık Korumaları
+                <span id="homeBatNtcBadge" class="pill em" style="font-size:10px;padding:2px 7px;text-transform:none;letter-spacing:0">Pil NTC: Var</span>
+              </div>
+              <button type="button" id="btnGoTempCfg" class="small ghost">Ayarla →</button>
+            </div>
+            <div id="homeTempStrip" class="ntc-strip">
+              <div class="sub" style="grid-column:1/-1">Sıcaklık verisi bekleniyor…</div>
+            </div>
+            <div class="sub" style="margin-top:7px;font-size:11px">
+              Kart içi <b>MOSFET / Şönt / Çip</b> ısı korumaları kapatılamaz; yazılım kesmesi <b>BLE bağlıyken</b> devrededir (BLE kapalıyken kesme için firmware yaması gerekir).
+            </div>
+          </div>
+
           <div class="card">
             <div class="sec-head">
               <div class="sec-title">Sistem Korumaları</div>
@@ -733,7 +885,10 @@
             <div id="errBanner" class="banner" style="margin-bottom:8px"></div>
             <div id="protList" class="prot-list"></div>
           </div>
+        </div>
 
+        <!-- Detay Alt Sekme 3: Grafik & Enerji -->
+        <div id="sub-d-chart" class="sub-pane">
           <div class="card">
             <div class="sec-head">
               <div class="sec-title">Güç Akışı &amp; Voltaj Trendi</div>
@@ -759,388 +914,485 @@
               <span id="chartMeta" class="sub" style="margin-left:auto">0 ölçüm</span>
             </div>
           </div>
-        </div>
-      </section>
 
-      <!-- ==================== 2. HÜCRE İZLEME ==================== -->
-      <section id="view-cells" class="view">
-        <div class="card">
-          <div class="sec-head">
-            <div class="sec-title" id="cellsHeaderTitle">Hücre İzleme (Pil Şekilli Göstergeler)</div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px">
-              <span class="pill">Min: <b id="cellSummaryMin">—</b></span>
-              <span class="pill">Ort: <b id="cellSummaryAvg">—</b></span>
-              <span class="pill">Maks: <b id="cellSummaryMax">—</b></span>
-              <span id="deltaPill" class="pill">ΔV: <b id="cellSummaryDelta">—</b></span>
-              <span id="balPill" class="pill">Dengeleme: <b id="cellBalTxt">PASİF</b></span>
+          <div class="home-kpi4">
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Oturum Enerji</span><span id="persistBadge" class="pill" style="padding:1px 7px;font-size:10px">KALICI</span></div>
+              <div id="kpiDisWh" class="kpi-val">— Wh</div>
+              <div id="kpiAhSub" class="kpi-sub">Deşarj: — Ah • Şarj: — Ah</div>
             </div>
-          </div>
-          <div id="cellFilterNote" class="banner info" style="margin-bottom:10px"></div>
-          <div id="cellGrid" class="cell-grid">
-            <div class="sub" style="grid-column:1/-1">Hücre verisi bekleniyor… DEGZ ShuBatt kartına bağlan.</div>
-          </div>
-          <div class="sub" style="margin-top:10px">
-            Hücre yüzdeleri BMS'te kayıtlı OCV eğrisinden hesaplanır. Sondaki boş (0.000 V) kanallar otomatik elenir; ortadaki 0 V okuması kopuk kablo arızası olarak işaretlenir. İç direnç (mΩ), ≥1.5 A anlık akım değişiminde tahmin edilir.
-          </div>
-        </div>
 
-        <div class="two-col">
-          <div class="card">
-            <div class="sec-head">
-              <div class="sec-title">Hücre Yayılım Karşılaştırması</div>
-              <span id="spreadTargetTxt" class="sub">Hedef ΔV: —</span>
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Akım İstatistik</span><span class="sub">A</span></div>
+              <div id="kpiAvgRoll" class="kpi-sub" style="color:var(--text);font-weight:700">10s ort: — A • Zaman ort: — A</div>
+              <div id="kpiPeakTxt" class="kpi-sub">Tepe Deş: — A • Şarj: — A</div>
+              <div id="kpiPackIr" class="kpi-sub">Paket iç direnç: —</div>
             </div>
-            <div id="spreadList" class="spread-list">
-              <div class="sub">Karşılaştırma için hücre verisi bekleniyor…</div>
-            </div>
-          </div>
 
-          <div class="card">
-            <div class="sec-head"><div class="sec-title">Sıcaklık Sensörleri</div></div>
-            <div id="tempGrid" class="temp-grid">
-              <div class="sub" style="grid-column:1/-1">Sıcaklık verisi bekleniyor…</div>
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Voltaj Mini Trend</span><span class="sub">son 60 sn</span></div>
+              <canvas id="sparkV" class="spark"></canvas>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-top"><span class="kpi-lbl">Akım Mini Trend</span><span class="sub">son 60 sn</span></div>
+              <canvas id="sparkI" class="spark"></canvas>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== 3. PAKET SİHİRBAZI ==================== -->
-      <section id="view-wizard" class="view">
-        <div class="card">
-          <div class="sec-head">
-            <div class="sec-title">Akıllı Pil Paketi Sihirbazı</div>
-            <span class="pill em">DEGZ ShuBatt • 60 V / 70–100 A</span>
-          </div>
-
-          <div class="field" style="margin-bottom:10px">
-            <label>1. Pil Kimyası (Voltaj limitleri + 21 noktalı OCV eğrisi)</label>
-            <div class="seg" id="chemSeg">
-              <button type="button" data-chem="NMC" class="active">Li-ion NMC (≤14S)</button>
-              <button type="button" data-chem="LFP">LiFePO4 (≤16S)</button>
-              <button type="button" data-chem="LTO">LTO (≤16S)</button>
-            </div>
-          </div>
-
-          <div class="field" style="margin-bottom:10px">
-            <label for="wizPreset">2. Hücre Kütüphanesi (Hızlı seçim)</label>
-            <select id="wizPreset">
-              <option value="custom">Özel Hücre (Değerleri kendim gireceğim)</option>
-              <option value="aspilsan28" selected>ASPİLSAN INR18650A28 (2800 mAh • NMC • 25A)</option>
-              <option value="30q">Samsung 30Q / Sony VTC6 (3000 mAh • NMC • 15A)</option>
-              <option value="p28a">Molicel P28A 18650 (2800 mAh • NMC • 35A)</option>
-              <option value="p42a">Molicel P42A 21700 (4200 mAh • NMC • 45A)</option>
-              <option value="50s">Samsung 50S 21700 (5000 mAh • NMC • 25A)</option>
-              <option value="lfp32700">LiFePO4 32700 (6000 mAh • LFP • 18A)</option>
-            </select>
-          </div>
-
-          <div class="fgrid cols3" style="margin-bottom:11px">
-            <div class="field">
-              <label for="wizS">Seri Sayısı (S)</label>
-              <input id="wizS" type="number" min="3" max="14" step="1" value="6">
-              <span id="wizSHint" class="hint">NMC için BMS-C1 sınırı: en fazla 14S (≤60 V)</span>
-            </div>
-            <div class="field">
-              <label for="wizP">Paralel Sayısı (P)</label>
-              <input id="wizP" type="number" min="1" max="30" step="1" value="8">
-              <span class="hint">Kapasite ve önerilen akımlar P ile güncellenir</span>
-            </div>
-            <div class="field">
-              <label for="wizMah">Tek Hücre (mAh)</label>
-              <input id="wizMah" type="number" min="300" max="100000" step="50" value="2800">
-              <span class="hint">Örn. 2800 mAh = 2.8 Ah</span>
-            </div>
-          </div>
-
-          <div class="calc-box" style="margin-bottom:12px">
-            <div class="calc-item"><div class="k">Toplam Kapasite</div><div id="calcAh" class="v">22.4 Ah</div></div>
-            <div class="calc-item"><div class="k">Nominal Enerji</div><div id="calcWh" class="v">497 Wh</div></div>
-            <div class="calc-item"><div class="k">Şarj Cihazı Voltajı</div><div id="calcChgV" class="v">25.2 V</div></div>
-            <div class="calc-item"><div class="k">Maks Kesme Paketi</div><div id="calcMaxV" class="v">25.5 V</div></div>
-            <div class="calc-item"><div class="k">Alt Kesme Paketi</div><div id="calcMinV" class="v">18.0 V</div></div>
-          </div>
-
-          <div class="sec-title" style="margin-bottom:8px">3. Voltaj &amp; Akım Limitleri</div>
-          <div class="fgrid" style="margin-bottom:12px">
-            <div class="field"><label for="wizVmax">Hücre Maks Voltaj (V)</label><input id="wizVmax" type="number" step="0.01" min="2.4" max="4.35" value="4.25"></div>
-            <div class="field"><label for="wizVmaxR">Maks Voltaj Reset (V)</label><input id="wizVmaxR" type="number" step="0.01" min="2.2" max="4.25" value="4.10"></div>
-            <div class="field"><label for="wizVmin">Hücre Min Voltaj (V)</label><input id="wizVmin" type="number" step="0.01" min="1.5" max="3.8" value="3.00"></div>
-            <div class="field"><label for="wizVminR">Min Voltaj Reset (V)</label><input id="wizVminR" type="number" step="0.01" min="1.8" max="4.0" value="3.30"></div>
-            <div class="field">
-              <label for="wizIchg">Maks Şarj Akımı (A)</label>
-              <input id="wizIchg" type="number" step="0.5" min="1" max="200" value="11">
-              <span id="hintWizIchg" class="hint"></span>
-            </div>
-            <div class="field">
-              <label for="wizIdis">Maks Deşarj Akımı (A)</label>
-              <input id="wizIdis" type="number" step="1" min="2" max="300" value="84">
-              <span id="hintWizIdis" class="hint"></span>
-            </div>
-            <div class="field span2">
-              <label for="wizIsc">Kısa Devre Kesme Limiti (A)</label>
-              <input id="wizIsc" type="number" step="5" min="10" max="500" value="151">
-              <span id="hintWizIsc" class="hint">BQ76952 SCD basamakları doğrusal değildir; çip en yakın kademeye yuvarlar.</span>
-            </div>
-          </div>
-
-          <div id="wizWarnBanner" class="banner warn" style="margin-bottom:10px"></div>
-          <div id="wizBanner" class="banner" style="margin-bottom:10px"></div>
-          <button id="btnApplyWizard" class="primary full">Paketi BMS'e Uygula &amp; Doğrula</button>
-          <div id="wizDiffWrap" class="diff-wrap"></div>
-        </div>
-      </section>
-
-      <!-- ==================== 4. KONTROL & AYARLAR ==================== -->
+      <!-- ==================== 3. AYARLAR (ALT SEKMELİ + PARAVAN / AKORDEON) ==================== -->
       <section id="view-settings" class="view">
-        <div class="card">
-          <div class="sec-head">
-            <div class="sec-title">Anahtarlar &amp; Kontrol</div>
-            <button id="btnUnlockCtrl" class="small ghost">Emniyet Kilidini Aç</button>
-          </div>
-          <div id="ctrlLockStatus" class="sub" style="margin-bottom:9px">
-            Sahada yanlışlıkla enerjiyi kesmemek için MOSFET, balans ve kapatma kontrolleri kilitlidir.
-          </div>
-          <div style="display:grid;grid-template-columns:1fr;gap:8px">
-            <div class="switch-row">
-              <div>
-                <div style="font-weight:700">Şarj MOSFET (wChgEnable)</div>
-                <div class="sub">Şarj akımı geçiş izni</div>
-              </div>
-              <div class="sw-right">
-                <span id="swChgTxt" class="sw-state st-muted">—</span>
-                <label class="switch"><input id="swChg" type="checkbox" disabled aria-label="Şarj MOSFET"><span class="slider"></span></label>
-              </div>
-            </div>
-            <div class="switch-row">
-              <div>
-                <div style="font-weight:700">Deşarj MOSFET (wDisEnable)</div>
-                <div class="sub">Yük / çıkış enerjisi izni</div>
-              </div>
-              <div class="sw-right">
-                <span id="swDisTxt" class="sw-state st-muted">—</span>
-                <label class="switch"><input id="swDis" type="checkbox" disabled aria-label="Deşarj MOSFET"><span class="slider"></span></label>
-              </div>
-            </div>
-            <div class="switch-row">
-              <div>
-                <div style="font-weight:700">Otomatik Hücre Dengeleme (sBalEnable)</div>
-                <div id="swBalSub" class="sub">Firmware desteği algılandığında aktif olur</div>
-              </div>
-              <div class="sw-right">
-                <span id="swBalTxt" class="sw-state st-muted">—</span>
-                <label class="switch"><input id="swBal" type="checkbox" disabled aria-label="Otomatik Hücre Dengeleme"><span class="slider"></span></label>
-              </div>
-            </div>
-            <div class="switch-row">
-              <div>
-                <div style="font-weight:700">BMS Uyku / Kapatma (Shutdown)</div>
-                <div class="sub">Kartı düşük güç moduna alır; açmak için S1 butonuna basılır</div>
-              </div>
-              <div class="sw-right">
-                <button id="btnShutdown" type="button" class="small danger" disabled>Uyut</button>
-              </div>
-            </div>
-          </div>
+        <div class="sub-tabs" id="settingsSubTabs">
+          <button type="button" class="sub-tab active" data-ssub="s-basic">Temel</button>
+          <button type="button" class="sub-tab" data-ssub="s-wiz">Paket Sihirbazı</button>
+          <button type="button" class="sub-tab" data-ssub="s-adv">Gelişmiş</button>
         </div>
 
-        <!-- Parametre Limitleri -->
-        <div class="card">
-          <div class="sec-head">
-            <div class="sec-title">Parametre Limitleri (Conf)</div>
-            <button id="btnLoadConf" class="small info">BMS'ten Oku</button>
-          </div>
-          <div class="sub" style="margin-bottom:10px">
-            Değiştirdiğin alanlar turuncu çerçevelenir. Yalnızca değişen alanlar gönderilir ve BMS tarafından otomatik Flash'a kaydedilir. (Şönt direnci güvenlik gereği yazılımda kilitlidir.)
-          </div>
-          <div id="setBanner" class="banner" style="margin-bottom:10px"></div>
+        <!-- Ayarlar Alt Sekme 1: Temel (kapalı başlayan paravanlar) -->
+        <div id="sub-s-basic" class="sub-pane active">
+          <div class="sub" style="padding:0 2px">Sadece değiştirmek istediğin başlığa dokunup aç.</div>
 
-          <div class="sec-title" style="margin:6px 0 6px;color:var(--em-bright)">Voltaj Korumaları</div>
-          <div class="fgrid">
-            <div class="field"><label>Hücre Aşırı Voltaj (V)</label><input data-conf="sCellOvervoltage_V" type="number" step="0.01"></div>
-            <div class="field"><label>Aşırı Voltaj Reset (V)</label><input data-conf="sCellOvervoltageReset_V" type="number" step="0.01"></div>
-            <div class="field"><label>Aşırı Voltaj Gecikme (ms)</label><input data-conf="sCellOvervoltageDelay_ms" type="number" step="100"></div>
-            <div class="field"><label>Hücre Düşük Voltaj (V)</label><input data-conf="sCellUndervoltage_V" type="number" step="0.01"></div>
-            <div class="field"><label>Düşük Voltaj Reset (V)</label><input data-conf="sCellUndervoltageReset_V" type="number" step="0.01"></div>
-            <div class="field"><label>Düşük Voltaj Gecikme (ms)</label><input data-conf="sCellUndervoltageDelay_ms" type="number" step="100"></div>
-          </div>
-
-          <div class="sec-title" style="margin:14px 0 6px;color:var(--cyan)">Kapasite &amp; Akım Sınırları</div>
-          <div class="fgrid">
-            <div class="field"><label>Nominal Kapasite (Ah)</label><input data-conf="sNominalCapacity_Ah" type="number" step="0.1"></div>
-            <div class="field"><label>Maks Şarj Akımı (A)</label><input data-conf="sChgOvercurrent_A" type="number" step="0.5"><span id="hintSetIchg" class="hint"></span></div>
-            <div class="field"><label>Şarj Akım Gecikme (ms)</label><input data-conf="sChgOvercurrentDelay_ms" type="number" step="10"></div>
-            <div class="field"><label>Maks Deşarj Akımı (A)</label><input data-conf="sDisOvercurrent_A" type="number" step="1"><span id="hintSetIdis" class="hint"></span></div>
-            <div class="field"><label>Deşarj Akım Gecikme (ms)</label><input data-conf="sDisOvercurrentDelay_ms" type="number" step="10"></div>
-            <div class="field"><label>Kısa Devre Limiti (A)</label><input data-conf="sShortCircuitLimit_A" type="number" step="1"><span id="hintSetIsc" class="hint"></span></div>
-            <div class="field"><label>Kısa Devre Gecikme (µs)</label><input data-conf="sShortCircuitDelay_us" type="number" step="15"></div>
-          </div>
-
-          <div class="sec-title" style="margin:14px 0 6px;color:#d8b4fe">Hücre Dengeleme (Balans)</div>
-          <div class="fgrid">
-            <div class="field"><label>Hedef Fark ΔV (mV)</label><input data-conf="sBalTargetVoltageDiff_V" data-scale="1000" type="number" step="1"></div>
-            <div class="field"><label>Dengeleme Başlangıcı (V)</label><input data-conf="sBalMinVoltage_V" type="number" step="0.05"></div>
-            <div class="field"><label>Boşta Bekleme (sn)</label><input data-conf="sBalIdleDelay_s" type="number" step="60"></div>
-            <div class="field"><label>Boşta Maks Akım (A)</label><input data-conf="sBalIdleCurrent_A" type="number" step="0.05"></div>
-          </div>
-
-          <div class="sec-title" style="margin:14px 0 6px;color:#fde68a">Sıcaklık Limitleri (°C)</div>
-          <div class="fgrid">
-            <div class="field"><label>Şarj Maks Sıcaklık (°C)</label><input data-conf="sChgMaxTemp_degC" type="number" step="1"></div>
-            <div class="field"><label>Şarj Min Sıcaklık (°C)</label><input data-conf="sChgMinTemp_degC" type="number" step="1"></div>
-            <div class="field"><label>Deşarj Maks Sıcaklık (°C)</label><input data-conf="sDisMaxTemp_degC" type="number" step="1"></div>
-            <div class="field"><label>Deşarj Min Sıcaklık (°C)</label><input data-conf="sDisMinTemp_degC" type="number" step="1"></div>
-            <div class="field"><label>Sıcaklık Histerezis (°C)</label><input data-conf="sTempLimitHysteresis_degC" type="number" step="0.5"></div>
-          </div>
-
-          <div style="margin-top:14px">
-            <button id="btnSaveConf" class="primary full">Değişiklikleri BMS'e Gönder &amp; Doğrula</button>
-          </div>
-          <div id="setDiffWrap" class="diff-wrap"></div>
-        </div>
-
-        <!-- OCV Eğrisi -->
-        <div class="card">
-          <div class="sec-head">
-            <div class="sec-title">Kayıtlı SoC / OCV Voltaj Eğrisi (21 Nokta)</div>
-            <span id="ocvMeta" class="sub">Veri bekleniyor</span>
-          </div>
-          <canvas id="ocvChart" class="chart"></canvas>
-        </div>
-      </section>
-
-      <!-- ==================== 5. PROFİLLER & GÜNLÜK ==================== -->
-      <section id="view-logs" class="view">
-        <div class="two-col">
-          <div class="card">
-            <div class="sec-head">
-              <div class="sec-title">Sistem Günlüğü</div>
-              <button id="btnClearEvents" class="small ghost">Temizle</button>
-            </div>
-            <div id="eventList" class="event-list">
-              <div class="sub">Henüz olay kaydedilmedi.</div>
+          <!-- Paravan: Sıcaklık Korumaları & Pil NTC Modu -->
+          <div class="acc-item" id="accTempProt">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Sıcaklık Korumaları &amp; Pil NTC Modu</div>
+                <div id="accTempSub" class="acc-sub">Pil NTC: Var • Kart: 80° / 70° / 85°</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body" id="tempProtCard">
+              <div class="switch-row">
+                <div>
+                  <div style="font-weight:700">Pil NTC Sensörleri Takılı (NTC1 / NTC2)</div>
+                  <div id="swBatNtcSub" class="sub">NTC yerine sabit direnç takılıysa kapat; pil NTC uyarı ve kesmesi iptal edilir. Kart içi sensörler (MOSFET, Şönt, Çip) asla iptal edilemez.</div>
+                </div>
+                <div class="sw-right">
+                  <span id="swBatNtcTxt" class="sw-state st-green">VAR</span>
+                  <label class="switch"><input id="swBatNtc" type="checkbox" checked aria-label="Pil NTC Sensörleri Takılı"><span class="slider"></span></label>
+                </div>
+              </div>
+              <div class="fgrid cols3">
+                <div class="field">
+                  <label for="cfgMosMaxC">MOSFET (RT1) Kesme (°C)</label>
+                  <input id="cfgMosMaxC" type="number" min="50" max="105" step="1" value="80">
+                  <span class="hint em">İptal edilemez • vars. 80 °C</span>
+                </div>
+                <div class="field">
+                  <label for="cfgShuntMaxC">Şönt (RT2) Kesme (°C)</label>
+                  <input id="cfgShuntMaxC" type="number" min="45" max="100" step="1" value="70">
+                  <span class="hint em">İptal edilemez • vars. 70 °C</span>
+                </div>
+                <div class="field">
+                  <label for="cfgIcMaxC">BMS Çip (U4) Kesme (°C)</label>
+                  <input id="cfgIcMaxC" type="number" min="55" max="110" step="1" value="85">
+                  <span class="hint em">İptal edilemez • vars. 85 °C</span>
+                </div>
+              </div>
+              <div class="sub" id="tempProtNote">
+                ⚠ Bu eşikler uygulama içi acil kesme (wChgEnable/wDisEnable = false) ve tam ekran alarm içindir — sadece <b>BLE bağlıyken</b> çalışır. Karttaki mevcut firmware'de RT1 (OTF) kapalıdır ve RT2 yanlışlıkla hücre korumasına (45 °C) bağlıdır.
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="sec-head">
-              <div class="sec-title">Kayıtlı Pil Profilleri</div>
+          <!-- Paravan: Anahtarlar, Balans & Uyku -->
+          <div class="acc-item" id="accCtrl">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Anahtarlar, Balans &amp; Uyku (Shutdown)</div>
+                <div id="accCtrlSub" class="acc-sub">Emniyet kilidi: Kilitli</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
+              <div class="sec-head" style="margin-bottom:0">
+                <div id="ctrlLockStatus" class="sub">Sahada yanlışlıkla enerjiyi kesmemek için MOSFET, balans ve kapatma kontrolleri kilitlidir.</div>
+                <button id="btnUnlockCtrl" class="small ghost">Emniyet Kilidini Aç</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr;gap:8px">
+                <div class="switch-row">
+                  <div>
+                    <div style="font-weight:700">Şarj MOSFET (wChgEnable)</div>
+                    <div class="sub">Şarj akımı geçiş izni</div>
+                  </div>
+                  <div class="sw-right">
+                    <span id="swChgTxt" class="sw-state st-muted">—</span>
+                    <label class="switch"><input id="swChg" type="checkbox" disabled aria-label="Şarj MOSFET"><span class="slider"></span></label>
+                  </div>
+                </div>
+                <div class="switch-row">
+                  <div>
+                    <div style="font-weight:700">Deşarj MOSFET (wDisEnable)</div>
+                    <div class="sub">Yük / çıkış enerjisi izni</div>
+                  </div>
+                  <div class="sw-right">
+                    <span id="swDisTxt" class="sw-state st-muted">—</span>
+                    <label class="switch"><input id="swDis" type="checkbox" disabled aria-label="Deşarj MOSFET"><span class="slider"></span></label>
+                  </div>
+                </div>
+                <div class="switch-row">
+                  <div>
+                    <div style="font-weight:700">Otomatik Hücre Dengeleme (sBalEnable)</div>
+                    <div id="swBalSub" class="sub">Firmware desteği algılandığında aktif olur</div>
+                  </div>
+                  <div class="sw-right">
+                    <span id="swBalTxt" class="sw-state st-muted">—</span>
+                    <label class="switch"><input id="swBal" type="checkbox" disabled aria-label="Otomatik Hücre Dengeleme"><span class="slider"></span></label>
+                  </div>
+                </div>
+                <div class="switch-row">
+                  <div>
+                    <div style="font-weight:700">BMS Uyku / Kapatma (Shutdown)</div>
+                    <div class="sub">Kartı düşük güç moduna alır; açmak için S1 butonuna basılır</div>
+                  </div>
+                  <div class="sw-right">
+                    <button id="btnShutdown" type="button" class="small danger" disabled>Uyut</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paravan: Kayıtlı Pil Profilleri -->
+          <div class="acc-item" id="accProfiles">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Kayıtlı Pil Profilleri</div>
+                <div id="accProfSub" class="acc-sub">Hazır ve kayıtlı batarya profilleri</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
               <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <button id="btnExportProfiles" class="small ghost">JSON İndir</button>
                 <button id="btnImportProfiles" class="small ghost">Yükle</button>
                 <input id="fileImportProfiles" type="file" accept=".json" style="display:none">
               </div>
+              <div class="cmd-row" style="margin-bottom:0">
+                <input id="profName" type="text" placeholder="Örn: 6S8P Ana Batarya">
+                <button id="btnSaveProfile" class="small primary">Kaydet</button>
+              </div>
+              <div id="profBanner" class="banner"></div>
+              <div id="profList" class="prof-list"></div>
             </div>
-            <div class="cmd-row">
-              <input id="profName" type="text" placeholder="Örn: 6S8P Ana Batarya">
-              <button id="btnSaveProfile" class="small primary">Kaydet</button>
-            </div>
-            <div id="profBanner" class="banner" style="margin-bottom:8px"></div>
-            <div id="profList" class="prof-list"></div>
           </div>
         </div>
 
-        <!-- Bluetooth / Cihaz Bilgisi & Yedekleme -->
-        <div class="card">
-          <div class="sec-head">
-            <div class="sec-title">DEGZ ShuBatt • Bluetooth LE, Yedek &amp; CSV Kayıt</div>
+        <!-- Ayarlar Alt Sekme 2: Paket Sihirbazı -->
+        <div id="sub-s-wiz" class="sub-pane">
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Akıllı Pil Paketi Sihirbazı</div>
+              <span class="pill em">DEGZ ShuBatt • 60 V / 70–100 A</span>
+            </div>
+
+            <div class="field" style="margin-bottom:10px">
+              <label>1. Pil Kimyası (Voltaj limitleri + 21 noktalı OCV eğrisi)</label>
+              <div class="seg" id="chemSeg">
+                <button type="button" data-chem="NMC" class="active">Li-ion NMC (≤14S)</button>
+                <button type="button" data-chem="LFP">LiFePO4 (≤16S)</button>
+                <button type="button" data-chem="LTO">LTO (≤16S)</button>
+              </div>
+            </div>
+
+            <div class="field" style="margin-bottom:10px">
+              <label for="wizPreset">2. Hücre Kütüphanesi (Hızlı seçim)</label>
+              <select id="wizPreset">
+                <option value="custom">Özel Hücre (Değerleri kendim gireceğim)</option>
+                <option value="aspilsan28" selected>ASPİLSAN INR18650A28 (2800 mAh • NMC • 25A)</option>
+                <option value="30q">Samsung 30Q / Sony VTC6 (3000 mAh • NMC • 15A)</option>
+                <option value="p28a">Molicel P28A 18650 (2800 mAh • NMC • 35A)</option>
+                <option value="p42a">Molicel P42A 21700 (4200 mAh • NMC • 45A)</option>
+                <option value="50s">Samsung 50S 21700 (5000 mAh • NMC • 25A)</option>
+                <option value="lfp32700">LiFePO4 32700 (6000 mAh • LFP • 18A)</option>
+              </select>
+            </div>
+
+            <div class="fgrid cols3" style="margin-bottom:11px">
+              <div class="field">
+                <label for="wizS">Seri Sayısı (S)</label>
+                <input id="wizS" type="number" min="3" max="14" step="1" value="6">
+                <span id="wizSHint" class="hint">NMC için BMS-C1 sınırı: en fazla 14S (≤60 V)</span>
+              </div>
+              <div class="field">
+                <label for="wizP">Paralel Sayısı (P)</label>
+                <input id="wizP" type="number" min="1" max="30" step="1" value="8">
+                <span class="hint">Kapasite ve önerilen akımlar P ile güncellenir</span>
+              </div>
+              <div class="field">
+                <label for="wizMah">Tek Hücre (mAh)</label>
+                <input id="wizMah" type="number" min="300" max="100000" step="50" value="2800">
+                <span class="hint">Örn. 2800 mAh = 2.8 Ah</span>
+              </div>
+            </div>
+
+            <div class="calc-box" style="margin-bottom:12px">
+              <div class="calc-item"><div class="k">Toplam Kapasite</div><div id="calcAh" class="v">22.4 Ah</div></div>
+              <div class="calc-item"><div class="k">Nominal Enerji</div><div id="calcWh" class="v">497 Wh</div></div>
+              <div class="calc-item"><div class="k">Şarj Cihazı Voltajı</div><div id="calcChgV" class="v">25.2 V</div></div>
+              <div class="calc-item"><div class="k">Maks Kesme Paketi</div><div id="calcMaxV" class="v">25.5 V</div></div>
+              <div class="calc-item"><div class="k">Alt Kesme Paketi</div><div id="calcMinV" class="v">18.0 V</div></div>
+            </div>
+
+            <div class="sec-title" style="margin-bottom:8px">3. Voltaj &amp; Akım Limitleri</div>
+            <div class="fgrid" style="margin-bottom:12px">
+              <div class="field"><label for="wizVmax">Hücre Maks Voltaj (V)</label><input id="wizVmax" type="number" step="0.01" min="2.4" max="4.35" value="4.25"></div>
+              <div class="field"><label for="wizVmaxR">Maks Voltaj Reset (V)</label><input id="wizVmaxR" type="number" step="0.01" min="2.2" max="4.25" value="4.10"></div>
+              <div class="field"><label for="wizVmin">Hücre Min Voltaj (V)</label><input id="wizVmin" type="number" step="0.01" min="1.5" max="3.8" value="3.00"></div>
+              <div class="field"><label for="wizVminR">Min Voltaj Reset (V)</label><input id="wizVminR" type="number" step="0.01" min="1.8" max="4.0" value="3.30"></div>
+              <div class="field">
+                <label for="wizIchg">Maks Şarj Akımı (A)</label>
+                <input id="wizIchg" type="number" step="0.5" min="1" max="200" value="11">
+                <span id="hintWizIchg" class="hint"></span>
+              </div>
+              <div class="field">
+                <label for="wizIdis">Maks Deşarj Akımı (A)</label>
+                <input id="wizIdis" type="number" step="1" min="2" max="300" value="84">
+                <span id="hintWizIdis" class="hint"></span>
+              </div>
+              <div class="field span2">
+                <label for="wizIsc">Kısa Devre Kesme Limiti (A)</label>
+                <input id="wizIsc" type="number" step="5" min="10" max="500" value="151">
+                <span id="hintWizIsc" class="hint">BQ76952 SCD basamakları doğrusal değildir; çip en yakın kademeye yuvarlar.</span>
+              </div>
+            </div>
+
+            <div id="wizWarnBanner" class="banner warn" style="margin-bottom:10px"></div>
+            <div id="wizBanner" class="banner" style="margin-bottom:10px"></div>
+            <button id="btnApplyWizard" class="primary full">Paketi BMS'e Uygula &amp; Doğrula</button>
+            <div id="wizDiffWrap" class="diff-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Ayarlar Alt Sekme 3: Gelişmiş (tümü kapalı paravanlar) -->
+        <div id="sub-s-adv" class="sub-pane">
+          <div class="banner show warn">
+            <span>Gelişmiş teknik parametreler — normal saha kullanımında değiştirmen gerekmez. (Şönt direnci yazılımda kilitlidir.)</span>
+          </div>
+
+          <div class="conf-bar">
+            <span class="sub">BMS Conf düzenlemeleri: <b id="dirtyCountTxt" style="color:var(--text)">0 değişiklik</b></span>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <span class="pill" id="csvCountPill">Kayıt: <b id="csvCount">0</b></span>
-              <button id="btnBackupConf" class="small ghost">Conf Yedekle</button>
-              <button id="btnRestoreConf" class="small ghost">Yedekten Yükle</button>
-              <input id="fileRestoreConf" type="file" accept=".json" style="display:none">
-              <button id="btnExportCsv" class="small info">CSV İndir</button>
-              <button id="btnResetStats" class="small danger">Sayaç Sıfırla</button>
+              <button id="btnLoadConf" class="small info">BMS'ten Oku</button>
+              <button id="btnSaveConf" class="small primary">Gönder &amp; Doğrula</button>
             </div>
           </div>
-          <div id="devGrid" class="kv-grid"></div>
-          <div class="cap-strip" id="capStrip"></div>
-        </div>
+          <div id="setBanner" class="banner"></div>
+          <div id="setDiffWrap" class="diff-wrap"></div>
 
-        <!-- Ham ThingSet Konsolu -->
-        <div class="card">
-          <div class="sec-head">
-            <div class="sec-title">ThingSet Ham Konsol &amp; BLE Tanılama</div>
-            <button id="btnClearLog" class="small ghost">Temizle</button>
-          </div>
-          <div class="console-opts">
-            <div class="opt-item">
-              <span class="sub">Protokol:</span>
-              <select id="protoMode">
-                <option value="raw" selected>ThingSet Metin (\n)</option>
-                <option value="slip">SLIP (0xC0)</option>
-              </select>
+          <!-- Paravan: Voltaj Limitleri -->
+          <div class="acc-item" id="accConfV">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Voltaj Limitleri (Conf)</div>
+                <div class="acc-sub">Hücre aşırı/düşük voltaj, reset ve gecikme</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
+              <div class="fgrid">
+                <div class="field"><label>Hücre Aşırı Voltaj (V)</label><input data-conf="sCellOvervoltage_V" type="number" step="0.01"></div>
+                <div class="field"><label>Aşırı Voltaj Reset (V)</label><input data-conf="sCellOvervoltageReset_V" type="number" step="0.01"></div>
+                <div class="field"><label>Aşırı Voltaj Gecikme (ms)</label><input data-conf="sCellOvervoltageDelay_ms" type="number" step="100"></div>
+                <div class="field"><label>Hücre Düşük Voltaj (V)</label><input data-conf="sCellUndervoltage_V" type="number" step="0.01"></div>
+                <div class="field"><label>Düşük Voltaj Reset (V)</label><input data-conf="sCellUndervoltageReset_V" type="number" step="0.01"></div>
+                <div class="field"><label>Düşük Voltaj Gecikme (ms)</label><input data-conf="sCellUndervoltageDelay_ms" type="number" step="100"></div>
+              </div>
             </div>
-            <div class="opt-item">
-              <span class="sub">Paket (MTU):</span>
-              <select id="chunkSize">
-                <option value="20" selected>20 B (Güvenli)</option>
-                <option value="64">64 B (Hızlı)</option>
-                <option value="128">128 B (Hızlı)</option>
-                <option value="200">200 B (Maks)</option>
-              </select>
-            </div>
-            <div class="opt-item">
-              <span class="sub">Yedek Sorgu:</span>
-              <select id="pollInterval">
-                <option value="1500">1.5 sn</option>
-                <option value="3000" selected>3.0 sn</option>
-                <option value="5000">5.0 sn</option>
-              </select>
-            </div>
-            <div class="opt-item">
-              <span class="sub">Ölü Bölge:</span>
-              <select id="deadbandA" title="Şönt termal EMF gürültüsünü bastırmak için akım yönü eşiği">
-                <option value="0.05">0.05 A</option>
-                <option value="0.10">0.10 A</option>
-                <option value="0.15" selected>0.15 A</option>
-                <option value="0.25">0.25 A</option>
-                <option value="0.40">0.40 A</option>
-                <option value="0.50">0.50 A</option>
-              </select>
-            </div>
-            <label class="opt-chk">
-              <input id="chkAutoReconnect" type="checkbox" checked> Oto-Bağlan
-            </label>
           </div>
-          <div class="cmd-row">
-            <button type="button" class="xs ghost" data-qcmd="?Meas">?Meas</button>
-            <button type="button" class="xs ghost" data-qcmd="?Conf">?Conf</button>
-            <button type="button" class="xs ghost" data-qcmd="?Device">?Device</button>
-            <button type="button" class="xs ghost" data-qcmd="?Input">?Input</button>
-            <button type="button" class="xs ghost" data-qcmd="?">?</button>
+
+          <!-- Paravan: Kapasite & Akım Limitleri -->
+          <div class="acc-item" id="accConfI">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Kapasite &amp; Akım Limitleri (Conf)</div>
+                <div class="acc-sub">Kapasite, şarj/deşarj aşırı akım ve kısa devre (BQ76952 kademeli)</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
+              <div class="fgrid">
+                <div class="field"><label>Nominal Kapasite (Ah)</label><input data-conf="sNominalCapacity_Ah" type="number" step="0.1"></div>
+                <div class="field"><label>Maks Şarj Akımı (A)</label><input data-conf="sChgOvercurrent_A" type="number" step="0.5"><span id="hintSetIchg" class="hint"></span></div>
+                <div class="field"><label>Şarj Akım Gecikme (ms)</label><input data-conf="sChgOvercurrentDelay_ms" type="number" step="10"></div>
+                <div class="field"><label>Maks Deşarj Akımı (A)</label><input data-conf="sDisOvercurrent_A" type="number" step="1"><span id="hintSetIdis" class="hint"></span></div>
+                <div class="field"><label>Deşarj Akım Gecikme (ms)</label><input data-conf="sDisOvercurrentDelay_ms" type="number" step="10"></div>
+                <div class="field"><label>Kısa Devre Limiti (A)</label><input data-conf="sShortCircuitLimit_A" type="number" step="1"><span id="hintSetIsc" class="hint"></span></div>
+                <div class="field"><label>Kısa Devre Gecikme (µs)</label><input data-conf="sShortCircuitDelay_us" type="number" step="15"></div>
+              </div>
+            </div>
           </div>
-          <div class="cmd-row">
-            <input id="manualCmd" type="text" placeholder="Örn: ?Meas  veya  ?Conf  veya  =Conf {&quot;sBalMinVoltage_V&quot;:3.8}">
-            <button id="btnSendCmd" class="small primary">Gönder</button>
+
+          <!-- Paravan: Dengeleme & Sıcaklık Limitleri -->
+          <div class="acc-item" id="accConfBT">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Dengeleme (Balans) &amp; Donanım Sıcaklık Limitleri (Conf)</div>
+                <div class="acc-sub">Balans ΔV/başlangıç voltajı ve BMS sıcaklık kesme eşikleri</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
+              <div class="sec-title" style="color:#d8b4fe">Hücre Dengeleme (Balans)</div>
+              <div class="fgrid">
+                <div class="field"><label>Hedef Fark ΔV (mV)</label><input data-conf="sBalTargetVoltageDiff_V" data-scale="1000" type="number" step="1"></div>
+                <div class="field"><label>Dengeleme Başlangıcı (V)</label><input data-conf="sBalMinVoltage_V" type="number" step="0.05"></div>
+                <div class="field"><label>Boşta Bekleme (sn)</label><input data-conf="sBalIdleDelay_s" type="number" step="60"></div>
+                <div class="field"><label>Boşta Maks Akım (A)</label><input data-conf="sBalIdleCurrent_A" type="number" step="0.05"></div>
+              </div>
+              <div class="sec-title" style="margin-top:6px;color:#fde68a">BMS Donanım Sıcaklık Limitleri (°C)</div>
+              <div class="fgrid">
+                <div class="field"><label>Şarj Maks Sıcaklık (°C)</label><input data-conf="sChgMaxTemp_degC" type="number" step="1"></div>
+                <div class="field"><label>Şarj Min Sıcaklık (°C)</label><input data-conf="sChgMinTemp_degC" type="number" step="1"></div>
+                <div class="field"><label>Deşarj Maks Sıcaklık (°C)</label><input data-conf="sDisMaxTemp_degC" type="number" step="1"></div>
+                <div class="field"><label>Deşarj Min Sıcaklık (°C)</label><input data-conf="sDisMinTemp_degC" type="number" step="1"></div>
+                <div class="field"><label>Sıcaklık Histerezis (°C)</label><input data-conf="sTempLimitHysteresis_degC" type="number" step="0.5"></div>
+              </div>
+            </div>
           </div>
-          <div id="logBox" class="log">DEGZ ShuBatt Web v4.1 hazır.\n</div>
+
+          <!-- Paravan: Cihaz Bilgisi, Yedek & CSV -->
+          <div class="acc-item" id="accDevBackup">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Cihaz Bilgisi, Conf Yedek &amp; CSV Kayıt</div>
+                <div id="accDevSub" class="acc-sub">Donanım bilgisi, JSON yedekleme ve CSV dışa aktarma</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="pill" id="csvCountPill">Kayıt: <b id="csvCount">0</b></span>
+                <button id="btnBackupConf" class="small ghost">Conf Yedekle</button>
+                <button id="btnRestoreConf" class="small ghost">Yedekten Yükle</button>
+                <input id="fileRestoreConf" type="file" accept=".json" style="display:none">
+                <button id="btnExportCsv" class="small info">CSV İndir</button>
+                <button id="btnResetStats" class="small danger">Sayaç Sıfırla</button>
+              </div>
+              <div id="devGrid" class="kv-grid"></div>
+              <div class="cap-strip" id="capStrip" style="margin-top:2px"></div>
+            </div>
+          </div>
+
+          <!-- Paravan: BLE Ayarları, Ölü Bölge & Ham Konsol -->
+          <div class="acc-item" id="accConsole">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">BLE Ayarları, Ölü Bölge &amp; Ham Konsol</div>
+                <div class="acc-sub">Protokol, MTU, yedek sorgu, akım ölü bölgesi ve ThingSet komutları</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
+              <div class="console-opts" style="margin-bottom:0">
+                <div class="opt-item">
+                  <span class="sub">Protokol:</span>
+                  <select id="protoMode">
+                    <option value="raw" selected>ThingSet Metin (\n)</option>
+                    <option value="slip">SLIP (0xC0)</option>
+                  </select>
+                </div>
+                <div class="opt-item">
+                  <span class="sub">Paket (MTU):</span>
+                  <select id="chunkSize">
+                    <option value="20" selected>20 B (Güvenli)</option>
+                    <option value="64">64 B (Hızlı)</option>
+                    <option value="128">128 B (Hızlı)</option>
+                    <option value="200">200 B (Maks)</option>
+                  </select>
+                </div>
+                <div class="opt-item">
+                  <span class="sub">Yedek Sorgu:</span>
+                  <select id="pollInterval">
+                    <option value="1500">1.5 sn</option>
+                    <option value="3000" selected>3.0 sn</option>
+                    <option value="5000">5.0 sn</option>
+                  </select>
+                </div>
+                <div class="opt-item">
+                  <span class="sub">Ölü Bölge:</span>
+                  <select id="deadbandA" title="Şönt termal EMF gürültüsünü bastırmak için akım yönü eşiği">
+                    <option value="0.05">0.05 A</option>
+                    <option value="0.10">0.10 A</option>
+                    <option value="0.15" selected>0.15 A</option>
+                    <option value="0.25">0.25 A</option>
+                    <option value="0.40">0.40 A</option>
+                    <option value="0.50">0.50 A</option>
+                  </select>
+                </div>
+                <label class="opt-chk">
+                  <input id="chkAutoReconnect" type="checkbox" checked> Oto-Bağlan
+                </label>
+              </div>
+              <div class="cmd-row" style="margin-bottom:0">
+                <button type="button" class="xs ghost" data-qcmd="?Meas">?Meas</button>
+                <button type="button" class="xs ghost" data-qcmd="?Conf">?Conf</button>
+                <button type="button" class="xs ghost" data-qcmd="?Device">?Device</button>
+                <button type="button" class="xs ghost" data-qcmd="?Input">?Input</button>
+                <button type="button" class="xs ghost" data-qcmd="?">?</button>
+                <button id="btnClearLog" type="button" class="xs ghost" style="margin-left:auto">Logu Temizle</button>
+              </div>
+              <div class="cmd-row" style="margin-bottom:0">
+                <input id="manualCmd" type="text" placeholder="Örn: ?Meas  veya  ?Conf  veya  =Conf {&quot;sBalMinVoltage_V&quot;:3.8}">
+                <button id="btnSendCmd" class="small primary">Gönder</button>
+              </div>
+              <div id="logBox" class="log">DEGZ ShuBatt Web v4.2 hazır.\n</div>
+            </div>
+          </div>
+
+          <!-- Paravan: Sistem Günlüğü (Olaylar) -->
+          <div class="acc-item" id="accEvents">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Sistem Günlüğü (Olaylar)</div>
+                <div id="accEvSub" class="acc-sub">0 olay kaydedildi</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
+              <div style="display:flex;justify-content:flex-end">
+                <button id="btnClearEvents" class="small ghost">Günlüğü Temizle</button>
+              </div>
+              <div id="eventList" class="event-list">
+                <div class="sub">Henüz olay kaydedilmedi.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paravan: Kayıtlı OCV Eğrisi -->
+          <div class="acc-item" id="accOcv">
+            <button type="button" class="acc-head">
+              <div>
+                <div class="acc-title">Kayıtlı SoC / OCV Voltaj Eğrisi (21 Nokta)</div>
+                <div id="ocvMeta" class="acc-sub">Veri bekleniyor</div>
+              </div>
+              <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="acc-body">
+              <canvas id="ocvChart" class="chart"></canvas>
+            </div>
+          </div>
         </div>
       </section>
     </div>
   </div>
 </div>
 
-<!-- Mobil Alt Sekme Çubuğu -->
+<!-- Sade 3'lü Mobil Alt Sekme Çubuğu -->
 <nav class="bnav" id="bottomNav">
   <button type="button" data-view="view-home" class="active">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
     <span>Özet</span>
   </button>
-  <button type="button" data-view="view-cells">
+  <button type="button" data-view="view-detail">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="16" height="12" rx="2"/><path d="M21 10v4"/><path d="M8 10v4M13 10v4"/></svg>
-    <span>Hücreler</span>
-  </button>
-  <button type="button" data-view="view-wizard">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2L12 16.5 5.7 20.8 8 13.6 2 9.2h7.6z"/></svg>
-    <span>Sihirbaz</span>
+    <span>Detay</span>
   </button>
   <button type="button" data-view="view-settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     <span>Ayarlar</span>
-  </button>
-  <button type="button" data-view="view-logs">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
-    <span>Günlük</span>
   </button>
 </nav>
 
@@ -1156,6 +1408,21 @@
   </div>
 </div>
 
+<!-- Tam Ekran Acil Uyarı Overlay -->
+<div id="alertOverlay" class="alert-overlay" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle">
+  <div class="alert-box">
+    <div id="alertIcon" class="alert-icon" aria-hidden="true">🔥</div>
+    <div id="alertTitle" class="alert-title">AŞIRI ISI — İLETİM KESİLDİ</div>
+    <div id="alertSub" class="alert-sub"></div>
+    <div id="alertList" class="alert-list"></div>
+    <div id="alertStatus" class="alert-status"></div>
+    <div class="alert-actions">
+      <button id="btnAlertCutNow" type="button" class="danger full" style="display:none">MOSFET'leri Tekrar Kes</button>
+      <button id="btnAlertDismiss" type="button" class="ghost full">Anladım (Gizle)</button>
+    </div>
+  </div>
+</div>
+
 <!-- Toast Bildirimleri -->
 <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
 
@@ -1164,7 +1431,7 @@
   'use strict';
 
   const APP_NAME = 'DEGZ ShuBatt';
-  const APP_VERSION = '4.1';
+  const APP_VERSION = '4.2';
   const TS_SERVICE_UUID  = '00000001-5423-4887-9c6a-14ad27bfc06d';
   const TS_DOWNLINK_UUID = '00000002-5423-4887-9c6a-14ad27bfc06d';
   const TS_UPLINK_UUID   = '00000003-5423-4887-9c6a-14ad27bfc06d';
@@ -1177,6 +1444,9 @@
   const BOOT_GRACE_MS = 6000;          // Bağlantı sonrası ilk I2C tarama bekleme süresi
   const GLITCH_CURR_A = 250;           // SC/OC bayrağı yokken yoksayılacak tekil akım sıçraması
   const VALID_DEADBANDS = [0.05, 0.10, 0.15, 0.25, 0.40, 0.50];
+  const TEMP_CUTOFF_DEBOUNCE = 2;      // Yazılım ısı kesmesi için ardışık ölçüm sayısı
+  const TEMP_HYST_C = 5;               // Yazılım ısı alarmı toparlanma histerezisi (°C)
+  const CUTOFF_RETRY_MS = 5000;        // Aynı hata için tekrar kesme komutu alt aralığı
 
   // Gerçek TI BQ76952 SCD eşik tablosu (mV, doğrusal DEĞİL!)
   const BQ_SCD_MV = [10, 20, 40, 60, 80, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500];
@@ -1287,6 +1557,11 @@
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
 
+  const clampNum = (val, lo, hi, fb) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fb;
+  };
+
   // === Tercihler ===
   function loadPrefs() {
     let p = {};
@@ -1299,6 +1574,10 @@
       chunkSize: [20, 64, 128, 200].includes(Number(p.chunkSize)) ? Number(p.chunkSize) : 20,
       pollInterval: [1500, 3000, 5000].includes(Number(p.pollInterval)) ? Number(p.pollInterval) : 3000,
       deadbandA: VALID_DEADBANDS.includes(Number(p.deadbandA)) ? Number(p.deadbandA) : 0.15,
+      batNtcEnabled: p.batNtcEnabled !== false,
+      mosfetMaxC: clampNum(p.mosfetMaxC, 50, 105, 80),
+      shuntMaxC: clampNum(p.shuntMaxC, 45, 100, 70),
+      icMaxC: clampNum(p.icMaxC, 55, 110, 85),
     };
   }
   const prefs = loadPrefs();
@@ -1332,6 +1611,11 @@
     prevBmsState: null, prevErrFlags: null, prevBalMask: null,
     events: [], history: [], csvRows: [], lastChartTs: 0,
     activeCellsMeta: { active: [], trimmedCount: 0, interiorZeroIndices: [], allZeroFault: false },
+    swTempStreaks: { mos: 0, shunt: 0, ic: 0, batHot: 0, batColdDis: 0, batColdChg: 0 },
+    cutoffSentAt: {},
+    lastCutoffMsg: '',
+    activeAlerts: [],
+    dismissedAlertKeys: new Set(),
   };
 
   function resetStatsObj() {
@@ -1476,6 +1760,7 @@
 
   function renderEvents() {
     const el = $('eventList');
+    $('accEvSub').textContent = `${state.events.length} olay kaydedildi`;
     if (!state.events.length) { el.innerHTML = '<div class="sub">Henüz olay kaydedilmedi.</div>'; return; }
     el.innerHTML = '';
     state.events.forEach(ev => {
@@ -1506,17 +1791,48 @@
     }
   }
 
-  // === Navigasyon ===
-  function switchView(viewId) {
+  // === Navigasyon (3 Ana Sekme + Alt Sekmeler + Paravanlar) ===
+  function switchDetailSub(subId) {
+    document.querySelectorAll('#view-detail .sub-pane').forEach(p => p.classList.toggle('active', p.id === 'sub-' + subId));
+    document.querySelectorAll('[data-dsub]').forEach(b => b.classList.toggle('active', b.dataset.dsub === subId));
+    if (subId === 'd-cells') renderCellsAndTemps();
+    if (subId === 'd-chart') { drawChart(); drawSparks(); }
+  }
+  function switchSettingsSub(subId) {
+    document.querySelectorAll('#view-settings .sub-pane').forEach(p => p.classList.toggle('active', p.id === 'sub-' + subId));
+    document.querySelectorAll('[data-ssub]').forEach(b => b.classList.toggle('active', b.dataset.ssub === subId));
+    if (subId === 's-basic') { renderProfiles(); }
+    if (subId === 's-wiz') { updateWizardCalc(); }
+    if (subId === 's-adv') { populateSettingsForm(false); updateHardwareHints(); renderEvents(); renderCapabilities(); drawOcvChart(); }
+  }
+  function switchView(viewId, opts = {}) {
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === viewId));
     document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
-    if (viewId === 'view-home') { drawChart(); drawSparks(); }
-    if (viewId === 'view-cells') renderCellsAndTemps();
-    if (viewId === 'view-settings') { populateSettingsForm(false); drawOcvChart(); updateHardwareHints(); }
-    if (viewId === 'view-logs') { renderProfiles(); renderEvents(); renderCapabilities(); }
+    if (viewId === 'view-detail') {
+      if (opts.detailSub) switchDetailSub(opts.detailSub);
+      else { renderCellsAndTemps(); drawChart(); drawSparks(); }
+    }
+    if (viewId === 'view-settings') {
+      if (opts.settingsSub) switchSettingsSub(opts.settingsSub);
+      else { renderProfiles(); populateSettingsForm(false); updateHardwareHints(); }
+    }
+    if (opts.openAcc && $(opts.openAcc)) {
+      $(opts.openAcc).classList.add('open');
+      if (opts.openAcc === 'accOcv') drawOcvChart();
+      if (typeof $(opts.openAcc).scrollIntoView === 'function') $(opts.openAcc).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
   document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
-  $('btnGoCtrl').addEventListener('click', () => switchView('view-settings'));
+  document.querySelectorAll('[data-dsub]').forEach(btn => btn.addEventListener('click', () => switchDetailSub(btn.dataset.dsub)));
+  document.querySelectorAll('[data-ssub]').forEach(btn => btn.addEventListener('click', () => switchSettingsSub(btn.dataset.ssub)));
+  document.querySelectorAll('.acc-head').forEach(btn => btn.addEventListener('click', () => {
+    const item = btn.closest('.acc-item');
+    if (!item) return;
+    item.classList.toggle('open');
+    if (item.id === 'accOcv' && item.classList.contains('open')) drawOcvChart();
+  }));
+  $('btnGoDetail').addEventListener('click', () => switchView('view-detail', { detailSub: 'd-cells' }));
+  $('btnGoTempCfg').addEventListener('click', () => switchView('view-settings', { settingsSub: 's-basic', openAcc: 'accTempProt' }));
 
   // === Gerçek BQ76952 Donanım Kademeleri ===
   function getShuntOhm() {
@@ -1647,10 +1963,105 @@
     } else if (valid(m.rBatTemp_degC)) {
       items.push(['Batarya (NTC)', m.rBatTemp_degC, 'ntc']);
     }
-    if (valid(m.rICTemp_degC)) items.push(['BMS Çip', m.rICTemp_degC, 'ic']);
     if (valid(m.rMOSFETTemp_degC)) items.push(['MOSFET', m.rMOSFETTemp_degC, 'mos']);
     if (valid(m.rShuntTemp_degC)) items.push(['Şönt', m.rShuntTemp_degC, 'shunt']);
+    if (valid(m.rICTemp_degC)) items.push(['BMS Çip', m.rICTemp_degC, 'ic']);
     return items;
+  }
+
+  // === Saf Güvenlik & Isı / Akım Alarm Değerlendiricisi ===
+  function getTempThresholds(c, p) {
+    return {
+      mosMax: clampNum(p.mosfetMaxC, 50, 105, 80),
+      shuntMax: clampNum(p.shuntMaxC, 45, 100, 70),
+      icMax: clampNum(p.icMaxC, 55, 110, 85),
+      batDisMax: isNum(c.sDisMaxTemp_degC) ? c.sDisMaxTemp_degC : 45,
+      batChgMax: isNum(c.sChgMaxTemp_degC) ? c.sChgMaxTemp_degC : 45,
+      batDisMin: isNum(c.sDisMinTemp_degC) ? c.sDisMinTemp_degC : -20,
+      batChgMin: isNum(c.sChgMinTemp_degC) ? c.sChgMinTemp_degC : 0,
+    };
+  }
+
+  function validTempC(t) {
+    return isNum(t) && t > -40 && t < 150;
+  }
+
+  function evaluateSafetyAlarms({ meas, conf, prefs: p, streaks = {}, lastRawI = null, glitchI = false }) {
+    const alarms = [];
+    const ef = isNum(meas.rErrorFlags) ? (meas.rErrorFlags >>> 0) : 0;
+    const hasBit = b => ((ef >>> b) & 1) === 1;
+    const th = getTempThresholds(conf || {}, p || {});
+    const batOn = !p || p.batNtcEnabled !== false;
+    const iStr = (!glitchI && isNum(lastRawI)) ? ` (Akım: ${lastRawI >= 0 ? '+' : ''}${lastRawI.toFixed(1)} A)` : '';
+
+    // 1. Donanım Akım / Kısa Devre Hataları
+    if (hasBit(2)) alarms.push({ key: 'hw_scd', kind: 'current', severity: 'err', icon: '⚡', headline: 'KISA DEVRE — İLETİM KESİLDİ', title: 'Kısa Devre Koruması (SCD)', detail: `BMS çıkışı donanımsal olarak kesti.${iStr}`, cutChg: false, cutDis: false, source: 'hw' });
+    if (hasBit(3)) alarms.push({ key: 'hw_ocd', kind: 'current', severity: 'err', icon: '⚡', headline: 'AŞIRI AKIM — İLETİM KESİLDİ', title: 'Deşarj Aşırı Akım (OCD)', detail: `Deşarj limiti (${isNum(conf?.sDisOvercurrent_A) ? conf.sDisOvercurrent_A + ' A' : 'BMS sınırı'}) aşıldı.${iStr}`, cutChg: false, cutDis: false, source: 'hw' });
+    if (hasBit(4)) alarms.push({ key: 'hw_occ', kind: 'current', severity: 'err', icon: '⚡', headline: 'AŞIRI AKIM — İLETİM KESİLDİ', title: 'Şarj Aşırı Akım (OCC)', detail: `Şarj limiti (${isNum(conf?.sChgOvercurrent_A) ? conf.sChgOvercurrent_A + ' A' : 'BMS sınırı'}) aşıldı.${iStr}`, cutChg: false, cutDis: false, source: 'hw' });
+
+    // 2. Kart İçi Isı Korumaları (ASLA İPTAL EDİLEMEZ)
+    const mosT = meas.rMOSFETTemp_degC;
+    if (hasBit(14) || (validTempC(mosT) && (streaks.mos || 0) >= TEMP_CUTOFF_DEBOUNCE)) {
+      alarms.push({ key: 'temp_mos', kind: 'temp', severity: 'err', icon: '🔥', headline: 'AŞIRI ISI — İLETİM KESİLDİ', title: 'MOSFET (RT1) Aşırı Isı!', detail: `${validTempC(mosT) ? mosT.toFixed(1) + ' °C' : 'OTF bayrağı'} ≥ limit ${th.mosMax} °C`, cutChg: true, cutDis: true, source: hasBit(14) ? 'hw' : 'sw' });
+    }
+    const shuntT = meas.rShuntTemp_degC;
+    if (validTempC(shuntT) && (streaks.shunt || 0) >= TEMP_CUTOFF_DEBOUNCE) {
+      alarms.push({ key: 'temp_shunt', kind: 'temp', severity: 'err', icon: '🔥', headline: 'AŞIRI ISI — İLETİM KESİLDİ', title: 'Şönt (RT2) Aşırı Isı!', detail: `${shuntT.toFixed(1)} °C ≥ limit ${th.shuntMax} °C`, cutChg: true, cutDis: true, source: 'sw' });
+    }
+    const icT = meas.rICTemp_degC;
+    if (hasBit(10) || (validTempC(icT) && (streaks.ic || 0) >= TEMP_CUTOFF_DEBOUNCE)) {
+      alarms.push({ key: 'temp_ic', kind: 'temp', severity: 'err', icon: '🔥', headline: 'AŞIRI ISI — İLETİM KESİLDİ', title: 'BMS Çip (U4) Aşırı Isı!', detail: `${validTempC(icT) ? icT.toFixed(1) + ' °C' : 'OTINT bayrağı'} ≥ limit ${th.icMax} °C`, cutChg: true, cutDis: true, source: hasBit(10) ? 'hw' : 'sw' });
+    }
+
+    // 3. Donanım / Yazılım Pil Isı Korumaları (batNtcEnabled=false iken pil NTC iptal, ama v0.4 RT2 sızıntısı yakalanır!)
+    const ntcVals = [];
+    if (Array.isArray(meas.rCellTemps_degC)) meas.rCellTemps_degC.forEach(t => { if (validTempC(t)) ntcVals.push(t); });
+    else if (validTempC(meas.rBatTemp_degC)) ntcVals.push(meas.rBatTemp_degC);
+    const maxBatT = ntcVals.length ? Math.max(...ntcVals) : null;
+    const minBatT = ntcVals.length ? Math.min(...ntcVals) : null;
+
+    if (batOn) {
+      if (hasBit(7) || hasBit(9) || (maxBatT !== null && (streaks.batHot || 0) >= TEMP_CUTOFF_DEBOUNCE)) {
+        const lim = Math.min(th.batDisMax, th.batChgMax);
+        alarms.push({ key: 'temp_bat_hot', kind: 'temp', severity: 'err', icon: '🔥', headline: 'AŞIRI ISI — İLETİM KESİLDİ', title: 'Pil (NTC) Aşırı Isı!', detail: `${maxBatT !== null ? maxBatT.toFixed(1) + ' °C' : 'OTC/OTD bayrağı'} ≥ limit ${lim} °C`, cutChg: true, cutDis: true, source: (hasBit(7) || hasBit(9)) ? 'hw' : 'sw' });
+      }
+      if (hasBit(6) || (minBatT !== null && (streaks.batColdDis || 0) >= TEMP_CUTOFF_DEBOUNCE)) {
+        alarms.push({ key: 'temp_bat_cold_dis', kind: 'temp', severity: 'err', icon: '❄', headline: 'AŞIRI SOĞUK — İLETİM KESİLDİ', title: 'Pil (NTC) Aşırı Soğuk!', detail: `${minBatT !== null ? minBatT.toFixed(1) + ' °C' : 'UTD bayrağı'} ≤ limit ${th.batDisMin} °C`, cutChg: true, cutDis: true, source: hasBit(6) ? 'hw' : 'sw' });
+      } else if (hasBit(8) || (minBatT !== null && (streaks.batColdChg || 0) >= TEMP_CUTOFF_DEBOUNCE)) {
+        alarms.push({ key: 'temp_bat_cold_chg', kind: 'temp', severity: 'warn', icon: '❄', headline: 'SOĞUK HAVA — ŞARJ KESİLDİ', title: 'Pil (NTC) Şarj Alt Sıcaklığı!', detail: `${minBatT !== null ? minBatT.toFixed(1) + ' °C' : 'UTC bayrağı'} ≤ şarj limiti ${th.batChgMin} °C`, cutChg: true, cutDis: false, source: hasBit(8) ? 'hw' : 'sw' });
+      }
+    } else {
+      // Pil NTC kapalı (dirençli): ancak v0.4 firmware'de RT2 yanlışlıkla 0x07 (OTC/OTD) bağlıysa şönt ısısını gizleme!
+      if (hasBit(7) || hasBit(9)) {
+        const shuntTripped = validTempC(shuntT) && shuntT >= Math.min(th.batDisMax, th.batChgMax) - 2;
+        alarms.push({
+          key: 'hw_ot_nobat', kind: 'temp', severity: 'err', icon: '🔥',
+          headline: 'ISI KORUMASI — İLETİM KESİLDİ',
+          title: shuntTripped ? 'Şönt (RT2) Donanım Kesmesi (v0.4 OTC/OTD)' : 'Donanım Isı Bayrağı (OTC/OTD)',
+          detail: shuntTripped
+            ? `Şönt ${shuntT.toFixed(1)} °C — v0.4 firmware RT2'yi hücre korumasına (0x07) bağladığı için kesti.`
+            : 'Pil NTC yok seçili ama BMS OTC/OTD bayrağı verdi — sabit direnç veya RT2 sıcaklığını kontrol et.',
+          cutChg: true, cutDis: true, source: 'hw',
+        });
+      }
+      if ((hasBit(6) || hasBit(8)) && validTempC(shuntT) && shuntT <= Math.max(th.batChgMin, th.batDisMin) + 2) {
+        alarms.push({
+          key: 'hw_ut_shunt', kind: 'temp', severity: 'warn', icon: '❄',
+          headline: 'DÜŞÜK ISI — İLETİM KESİLDİ',
+          title: 'Şönt (RT2) Düşük Isı Bayrağı (v0.4 UTC/UTD)',
+          detail: `Şönt ${shuntT.toFixed(1)} °C — v0.4 firmware RT2 üzerinden kesti.`,
+          cutChg: true, cutDis: hasBit(6), source: 'hw',
+        });
+      }
+    }
+
+    // 4. Diğer Kritik Pil Hataları (Voltaj / Kopuk Kablo / ΔV)
+    if (hasBit(1)) alarms.push({ key: 'hw_ov', kind: 'batt', severity: 'err', icon: '⚠', headline: 'PİL HATASI — ŞARJ KESİLDİ', title: 'Hücre Aşırı Voltaj (OV)', detail: 'En az bir hücre maksimum voltaj sınırını aştı.', cutChg: false, cutDis: false, source: 'hw' });
+    if (hasBit(0)) alarms.push({ key: 'hw_uv', kind: 'batt', severity: 'err', icon: '⚠', headline: 'PİL HATASI — DEŞARJ KESİLDİ', title: 'Hücre Düşük Voltaj (UV)', detail: 'En az bir hücre alt voltaj sınırının altına indi.', cutChg: false, cutDis: false, source: 'hw' });
+    if (hasBit(5)) alarms.push({ key: 'hw_ow', kind: 'batt', severity: 'err', icon: '⚠', headline: 'PİL HATASI — İLETİM KESİLDİ', title: 'Kopuk Hücre Kablosu (Open Wire)', detail: 'Balans konnektörü (J1) veya hücre ölçüm hattını kontrol et.', cutChg: false, cutDis: false, source: 'hw' });
+    if (hasBit(11)) alarms.push({ key: 'hw_cf', kind: 'batt', severity: 'err', icon: '⚠', headline: 'PİL HATASI — İLETİM KESİLDİ', title: 'Hücre Arızası (Aşırı ΔV)', detail: 'Hücreler arası voltaj farkı güvenli sınırın üzerinde.', cutChg: false, cutDis: false, source: 'hw' });
+
+    return alarms;
   }
 
   // === Geçerli OCV Çiftleri (sıralı + geçersiz elemanlar elenmiş) ===
@@ -1942,6 +2353,164 @@
       if (state.csvRows.length > MAX_CSV_ROWS) state.csvRows.shift();
       schedulePersist();
     }
+
+    // Yazılım ısı gözlemcisi: her yeni ölçümde ardışık sayaçları güncelle ve gerekirse acil kes!
+    updateTempStreaksAndProtect(now, glitchI);
+  }
+
+  function updateTempStreaksAndProtect(now, glitchI) {
+    const m = state.meas, c = state.conf, st = state.swTempStreaks;
+    const th = getTempThresholds(c, prefs);
+    const step = (k, hot, cool) => {
+      if (hot) st[k] = Math.min(20, (st[k] || 0) + 1);
+      else if (cool) st[k] = 0;
+    };
+
+    const mosT = m.rMOSFETTemp_degC;
+    step('mos', validTempC(mosT) && mosT >= th.mosMax, validTempC(mosT) && mosT <= th.mosMax - TEMP_HYST_C);
+    const shuntT = m.rShuntTemp_degC;
+    step('shunt', validTempC(shuntT) && shuntT >= th.shuntMax, validTempC(shuntT) && shuntT <= th.shuntMax - TEMP_HYST_C);
+    const icT = m.rICTemp_degC;
+    step('ic', validTempC(icT) && icT >= th.icMax, validTempC(icT) && icT <= th.icMax - TEMP_HYST_C);
+
+    if (prefs.batNtcEnabled) {
+      const ntcVals = [];
+      if (Array.isArray(m.rCellTemps_degC)) m.rCellTemps_degC.forEach(t => { if (validTempC(t)) ntcVals.push(t); });
+      else if (validTempC(m.rBatTemp_degC)) ntcVals.push(m.rBatTemp_degC);
+      const maxBatT = ntcVals.length ? Math.max(...ntcVals) : null;
+      const minBatT = ntcVals.length ? Math.min(...ntcVals) : null;
+      const hotLim = Math.min(th.batDisMax, th.batChgMax);
+      step('batHot', maxBatT !== null && maxBatT >= hotLim, maxBatT !== null && maxBatT <= hotLim - TEMP_HYST_C);
+      step('batColdDis', minBatT !== null && minBatT <= th.batDisMin, minBatT !== null && minBatT >= th.batDisMin + TEMP_HYST_C);
+      step('batColdChg', minBatT !== null && minBatT <= th.batChgMin, minBatT !== null && minBatT >= th.batChgMin + TEMP_HYST_C);
+    } else {
+      st.batHot = 0; st.batColdDis = 0; st.batColdChg = 0;
+    }
+
+    const alarms = evaluateSafetyAlarms({
+      meas: m, conf: c, prefs, streaks: st,
+      lastRawI: m.rPackCurrent_A, glitchI,
+    });
+    const activeKeys = new Set(alarms.map(a => a.key));
+    for (const k of Object.keys(state.cutoffSentAt)) {
+      if (!activeKeys.has(k)) delete state.cutoffSentAt[k];
+    }
+
+    const needCutChg = alarms.some(a => a.cutChg);
+    const needCutDis = alarms.some(a => a.cutDis);
+    if (!needCutChg && !needCutDis) return;
+
+    const triggerAlarms = alarms.filter(a => (a.cutChg || a.cutDis) && (!state.cutoffSentAt[a.key] || (now - state.cutoffSentAt[a.key] >= CUTOFF_RETRY_MS && ((a.cutChg && state.input.wChgEnable !== false) || (a.cutDis && state.input.wDisEnable !== false)))));
+    if (!triggerAlarms.length) return;
+
+    triggerAlarms.forEach(a => { state.cutoffSentAt[a.key] = now; });
+    const reason = triggerAlarms.map(a => a.title).join(', ');
+    executeEmergencyCutoff(needCutChg, needCutDis, reason);
+  }
+
+  async function executeEmergencyCutoff(cutChg, cutDis, reason) {
+    if (!connected) {
+      state.lastCutoffMsg = '⚠ BLE bağlantısı kapalı olduğu için acil kesme komutu gönderilemedi!';
+      addEvent(`Acil kesme (${reason}) — BLE bağlı değil!`, 'err');
+      renderSafetyAlerts();
+      return;
+    }
+    const patch = {};
+    if (cutChg) patch.wChgEnable = false;
+    if (cutDis) patch.wDisEnable = false;
+    state.lastCutoffMsg = '⏳ Acil kesme komutu gönderiliyor…';
+    addEvent(`OTOMATİK ISI KESME tetiklendi: ${reason}`, 'err');
+    logLine(`ACİL KESME: =Input ${JSON.stringify(patch)} (${reason})`);
+    renderSafetyAlerts();
+
+    const r = await sendCmdWait(`=Input ${JSON.stringify(patch)}`, 3500, 0);
+    if (r.ok) {
+      state.input = { ...state.input, ...patch };
+      state.lastCutoffMsg = cutChg && cutDis
+        ? '✓ Şarj ve Deşarj MOSFET kapatıldı. Sıcaklık normale dönünce elle tekrar aç.'
+        : '✓ Şarj MOSFET kapatıldı. Sıcaklık normale dönünce elle tekrar aç.';
+      toast('Acil koruma kesmesi uygulandı!', 'err');
+      await sleep(220);
+      await sendCmdWait('?Input', 3500, 0);
+    } else {
+      state.lastCutoffMsg = `⚠ Kesme komutu başarısız (${r.code}: ${r.raw}) — MOSFET'leri elle kapat!`;
+    }
+    renderSafetyAlerts();
+  }
+
+  function renderSafetyAlerts() {
+    const m = state.meas, c = state.conf;
+    const glitchI = isGlitchCurrent(m.rPackCurrent_A, m.rErrorFlags);
+    const alarms = evaluateSafetyAlarms({
+      meas: m, conf: c, prefs, streaks: state.swTempStreaks,
+      lastRawI: m.rPackCurrent_A, glitchI,
+    });
+    state.activeAlerts = alarms;
+
+    // Temizlenen hataları dismissed setinden çıkar ki tekrar oluşunca yeniden açılsın
+    const activeKeys = new Set(alarms.map(a => a.key));
+    for (const k of [...state.dismissedAlertKeys]) {
+      if (!activeKeys.has(k)) state.dismissedAlertKeys.delete(k);
+    }
+    if (!alarms.length) state.lastCutoffMsg = '';
+
+    const banner = $('criticalBanner');
+    const overlay = $('alertOverlay');
+    if (!alarms.length) {
+      banner.className = 'crit-banner';
+      overlay.className = 'alert-overlay';
+      return;
+    }
+
+    const hasErr = alarms.some(a => a.severity === 'err');
+    const primary = alarms.find(a => a.severity === 'err') || alarms[0];
+    const hasTempCut = alarms.some(a => a.cutChg || a.cutDis);
+
+    // Kalıcı üst kırmızı/amber şerit
+    banner.className = 'crit-banner show' + (hasErr ? '' : ' is-warn');
+    $('criticalBannerTitle').textContent = `${primary.icon} ${primary.headline}` + (alarms.length > 1 ? ` (+${alarms.length - 1})` : '');
+    $('criticalBannerSub').textContent = primary.title + ' — ' + primary.detail;
+
+    // Tam ekran uyarı içeriği
+    overlay.classList.toggle('is-warn', !hasErr);
+    $('alertIcon').textContent = primary.icon;
+    $('alertTitle').textContent = primary.headline;
+    $('alertSub').textContent = alarms.length === 1
+      ? primary.detail
+      : `${alarms.length} aktif kritik koruma tespit edildi:`;
+
+    const list = $('alertList');
+    list.innerHTML = '';
+    alarms.forEach(a => {
+      const box = document.createElement('div');
+      box.className = 'alert-item';
+      const t = document.createElement('div'); t.className = 'alert-item-title'; t.textContent = `${a.icon} ${a.title}`;
+      const d = document.createElement('div'); d.className = 'alert-item-desc';
+      d.textContent = a.detail + (a.source === 'hw' ? ' [Donanım]' : ' [Yazılım / BLE]');
+      box.append(t, d);
+      list.appendChild(box);
+    });
+
+    const stEl = $('alertStatus');
+    if (state.lastCutoffMsg) {
+      stEl.textContent = state.lastCutoffMsg;
+    } else if (primary.source === 'hw') {
+      stEl.textContent = 'Donanım koruması (BQ76952) tarafından bildirildi. Hata nedeni giderilmeden yük/şarj vermeyin.';
+    } else {
+      stEl.textContent = 'Acil koruma devrede.';
+    }
+
+    $('btnAlertCutNow').style.display = (hasTempCut && connected) ? '' : 'none';
+
+    const hasUndismissed = alarms.some(a => !state.dismissedAlertKeys.has(a.key));
+    if (hasUndismissed && !overlay.classList.contains('show')) {
+      overlay.classList.add('show');
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate([350, 150, 350, 150, 500]);
+        }
+      } catch {}
+    }
   }
 
   // === BLE Yazma & Sıralı FIFO Kuyruk ===
@@ -2174,6 +2743,9 @@
 
     connected = true; reconnectAttempt = 0;
     state.connTs = Date.now(); state.glitchCount = 0; state.bootGraceShown = false;
+    state.swTempStreaks = { mos: 0, shunt: 0, ic: 0, batHot: 0, batColdDis: 0, batColdChg: 0 };
+    state.cutoffSentAt = {};
+    state.lastCutoffMsg = '';
     setConnVisual('ok', 'AKTİF');
     $('btnConnect').textContent = 'Kes';
     $('btnConnect').className = 'danger small';
@@ -2421,6 +2993,11 @@
   });
 
   // === Ayarlar Formu ===
+  function updateDirtyCount() {
+    const n = document.querySelectorAll('[data-conf].dirty').length;
+    $('dirtyCountTxt').textContent = n ? `${n} değişiklik hazır` : '0 değişiklik';
+    $('dirtyCountTxt').style.color = n ? 'var(--warn-bright)' : 'var(--text)';
+  }
   function populateSettingsForm(force) {
     document.querySelectorAll('[data-conf]').forEach(inp => {
       if (!force && inp.classList.contains('dirty')) return;
@@ -2430,9 +3007,10 @@
         inp.classList.remove('dirty');
       }
     });
+    updateDirtyCount();
   }
   document.querySelectorAll('[data-conf]').forEach(inp => {
-    inp.addEventListener('input', () => { inp.classList.add('dirty'); updateHardwareHints(); });
+    inp.addEventListener('input', () => { inp.classList.add('dirty'); updateDirtyCount(); updateHardwareHints(); });
   });
 
   $('btnLoadConf').addEventListener('click', async () => {
@@ -2490,12 +3068,14 @@
 
     $('btnHomeUnlockCtrl').textContent = ctrlUnlocked ? 'Kilitle' : 'Kilidi Aç';
     $('btnHomeUnlockCtrl').className = ctrlUnlocked ? 'small danger' : 'small ghost';
-    $('homeLockPill').textContent = ctrlUnlocked ? '🔓 Açık' : '🔒 Kilitli';
+    $('homeLockTxt').textContent = ctrlUnlocked ? 'Açık' : 'Kilitli';
+    $('homeLockShackle').setAttribute('d', ctrlUnlocked ? 'M8 11V7a4 4 0 0 1 7.8-1.2' : 'M8 11V7a4 4 0 0 1 8 0v4');
     $('homeLockPill').className = 'pill ' + (ctrlUnlocked ? 'em' : 'warn');
     $('homeMosCard').classList.toggle('is-unlocked', ctrlUnlocked);
 
     $('btnUnlockCtrl').textContent = ctrlUnlocked ? 'Kilitle' : 'Emniyet Kilidini Aç';
     $('btnUnlockCtrl').className = ctrlUnlocked ? 'small danger' : 'small ghost';
+    $('accCtrlSub').textContent = ctrlUnlocked ? 'Emniyet kilidi: Açık (dikkatli kullan)' : 'Emniyet kilidi: Kilitli';
     $('ctrlLockStatus').textContent = ctrlUnlocked
       ? 'Dikkat: Kontroller aktif. Değişiklik anında çıkışı kesebilir veya kartı kapatabilir.'
       : 'Sahada yanlışlıkla enerjiyi kesmemek için MOSFET, balans ve kapatma kontrolleri kilitlidir.';
@@ -2562,6 +3142,7 @@
 
   function renderProfiles() {
     const list = getProfiles(), wrap = $('profList'); wrap.innerHTML = '';
+    $('accProfSub').textContent = `${list.length} profil kayıtlı`;
     list.forEach((p, idx) => {
       const row = document.createElement('div'); row.className = 'prof-item';
       const info = document.createElement('div');
@@ -2743,7 +3324,7 @@
         'chemMismatchBanner',
         'warn',
         `Kimya uyumsuzluğu olası: Kayıtlı OCV eğrisi LFP aralığında (maks ${maxOcvV.toFixed(2)} V), fakat hücre ortalaması ${avgCellV.toFixed(2)} V (NMC gibi). Bu yüzden SoC hatalı (%100 vb.) görünür — Paket Sihirbazından doğru kimyayı uygula!`,
-        { label: 'Sihirbaza Git', cls: 'warn', onClick: () => switchView('view-wizard') }
+        { label: 'Sihirbaza Git', cls: 'warn', onClick: () => switchView('view-settings', { settingsSub: 's-wiz' }) }
       );
     } else {
       setBanner('chemMismatchBanner', '', '');
@@ -2905,20 +3486,35 @@
     $('kpiPeakTxt').textContent = `Tepe Deş: ${s.countI ? s.peakDisA.toFixed(1) : '—'} A • Şarj: ${s.countI ? '+' + s.peakChgA.toFixed(1) : '—'} A`;
     $('kpiPackIr').textContent = isNum(state.packIrEst) ? `Paket iç direnç: ≈ ${state.packIrEst.toFixed(1)} mΩ` : 'Paket iç direnç: (≥1.5 A değişimde)';
 
-    // Sıcaklık özeti
+    // Sıcaklık özeti (Pil NTC kapalıysa ana değer kart içi MOSFET/Şönt maksını gösterir)
+    const th = getTempThresholds(c, prefs);
     const tempItems = getTemperatureEntries(m);
     const ntcVals = tempItems.filter(([,, kind]) => kind === 'ntc').map(([, t]) => t);
-    const mainT = ntcVals.length ? Math.max(...ntcVals) : (isNum(m.rMOSFETTemp_degC) ? m.rMOSFETTemp_degC : null);
+    const boardVals = [m.rMOSFETTemp_degC, m.rShuntTemp_degC].filter(validTempC);
+    const mainT = prefs.batNtcEnabled
+      ? (ntcVals.length ? Math.max(...ntcVals) : (boardVals.length ? Math.max(...boardVals) : null))
+      : (boardVals.length ? Math.max(...boardVals) : (validTempC(m.rICTemp_degC) ? m.rICTemp_degC : null));
+    $('kpiTempSrc').textContent = prefs.batNtcEnabled ? 'Pil NTC' : 'Kart (NTC Yok)';
     $('kpiTempMain').textContent = mainT !== null ? `${mainT.toFixed(1)} °C` : '— °C';
     $('topTempTxt').textContent = mainT !== null ? `${mainT.toFixed(1)}°C` : '—';
-    const hiLim = isNum(c.sDisMaxTemp_degC) ? c.sDisMaxTemp_degC : 55;
+    const hiLim = prefs.batNtcEnabled ? Math.min(th.batDisMax, th.batChgMax) : Math.min(th.mosMax, th.shuntMax);
     $('pillTemp').className = 'pill ' + (mainT === null ? '' : (mainT >= hiLim ? 'err' : (mainT >= hiLim - 7 ? 'warn' : '')));
-    $('kpiTempSub').textContent = `MOSFET: ${isNum(m.rMOSFETTemp_degC) ? m.rMOSFETTemp_degC.toFixed(1) : '—'} °C • Çip: ${isNum(m.rICTemp_degC) ? m.rICTemp_degC.toFixed(1) : '—'} °C`;
+    $('kpiTempSub').textContent = `MOS: ${isNum(m.rMOSFETTemp_degC) ? m.rMOSFETTemp_degC.toFixed(1) : '—'}° • Şönt: ${isNum(m.rShuntTemp_degC) ? m.rShuntTemp_degC.toFixed(1) : '—'}°`;
+    $('accTempSub').textContent = `${prefs.batNtcEnabled ? 'Pil NTC: Var' : 'Pil NTC: Yok (Direnç)'} • Kart: ${th.mosMax}° / ${th.shuntMax}° / ${th.icMax}°`;
+    renderHomeTempStrip(m, th);
+
+    // Ana ekran Durum kartı
+    $('kpiHomeState').textContent = stObj.short;
+    $('kpiHomeState').style.color = stObj.cls === 'em' ? 'var(--em-bright)' : (stObj.cls === 'warn' ? 'var(--warn-bright)' : (stObj.cls === 'err' ? '#f87171' : 'var(--text)'));
+    const activeErrCnt = isNum(m.rErrorFlags) ? BMS_ERRORS.filter(([b]) => ((m.rErrorFlags >>> 0) >>> b) & 1).length : null;
+    $('kpiHomeHealth').textContent = activeErrCnt === null ? 'Veri bekleniyor' : (activeErrCnt === 0 ? 'Koruma yok ✓' : `${activeErrCnt} aktif uyarı!`);
+    $('kpiHomeHealth').style.color = activeErrCnt > 0 ? '#fca5a5' : 'var(--muted)';
 
     // Enerji & CSV
     $('kpiDisWh').textContent = `${s.disWh.toFixed(1)} Wh`;
     $('kpiAhSub').textContent = `Deşarj: ${s.disAh.toFixed(2)} Ah • Şarj: ${s.chgAh.toFixed(2)} Ah`;
     $('csvCount').textContent = String(state.csvRows.length);
+    $('accDevSub').textContent = `${d.cHardwareVersion || 'BMS-C1'} • ${state.csvRows.length} CSV kaydı`;
     $('persistBadge').textContent = state.history.length ? `KALICI (${state.history.length})` : 'KALICI';
 
     const balMask = isNum(m.rBalancingStatus) ? (m.rBalancingStatus >>> 0) : 0;
@@ -2967,6 +3563,7 @@
     syncControlLockState();
 
     renderCellsAndTemps();
+    renderSafetyAlerts();
 
     const devGrid = $('devGrid'); devGrid.innerHTML = '';
     const stackPackDiff = (isNum(m.rStackVoltage_V) && isNum(m.rPackVoltage_V))
@@ -2983,6 +3580,8 @@
       ['Şönt Direnci', `${Math.round(getShuntOhm() * 1e6)} µΩ${isNum(c.sShuntResistance_Ohm) ? ' (BMS)' : ' (vars.)'}`],
       ['Beklenen / Aktif', `${state.expectedS ? state.expectedS + 'S' : '—'} / ${cells.length ? cells.length + 'S' : '—'}`],
       ['Ölü Bölge', `±${prefs.deadbandA.toFixed(2)} A`],
+      ['Pil NTC Modu', prefs.batNtcEnabled ? 'Var (Aktif)' : 'Yok (Direnç / İptal)'],
+      ['Kart Isı Kesme', `MOS ${th.mosMax}° / Şönt ${th.shuntMax}° / Çip ${th.icMax}°`],
       ['Glitch Yoksayılan', String(state.glitchCount)],
       ['STACK / PACK Farkı', sumStackDiff ? `${stackPackDiff} (${sumStackDiff})` : stackPackDiff],
       ['Bağlantı', connected ? 'BLE (ThingSet)' : 'Bağlı Değil'],
@@ -3068,9 +3667,7 @@
         grid.innerHTML = '<div class="sub" style="grid-column:1/-1">Hücre verisi bekleniyor… DEGZ ShuBatt kartına bağlan.</div>';
       }
       spreadList.innerHTML = '<div class="sub">Karşılaştırma için hücre verisi bekleniyor…</div>';
-      $('kpiDeltaV').textContent = '— mV'; $('topDeltaTxt').textContent = '—';
-      $('kpiCellRange').textContent = 'Min: — V • Maks: — V';
-      renderTemps(m, c);
+      $('kpiHomeDelta').textContent = 'ΔV: — mV'; $('topDeltaTxt').textContent = '—';
       return;
     }
 
@@ -3086,9 +3683,8 @@
     $('cellSummaryAvg').textContent = validVolts.length ? avgV.toFixed(3) + ' V' : '—';
     $('cellSummaryMax').textContent = validVolts.length ? maxV.toFixed(3) + ' V' : '—';
     $('cellSummaryDelta').textContent = validVolts.length ? dMv.toFixed(0) + ' mV' : '—';
-    $('kpiDeltaV').textContent = validVolts.length ? dMv.toFixed(0) + ' mV' : '— mV';
+    $('kpiHomeDelta').textContent = validVolts.length ? `ΔV: ${dMv.toFixed(0)} mV` : 'ΔV: — mV';
     $('topDeltaTxt').textContent = validVolts.length ? dMv.toFixed(0) + ' mV' : '—';
-    $('kpiCellRange').textContent = validVolts.length ? `Min: ${minV.toFixed(3)} V • Maks: ${maxV.toFixed(3)} V` : 'Min: — V • Maks: — V';
 
     const targetDiffMv = isNum(c.sBalTargetVoltageDiff_V) ? Math.round(c.sBalTargetVoltageDiff_V * 1000) : null;
     $('spreadTargetTxt').textContent = targetDiffMv !== null ? `Balans hedef ΔV: ${targetDiffMv} mV` : 'Hedef ΔV: —';
@@ -3161,24 +3757,75 @@
       srow.append(lbl, track, dtxt);
       spreadList.appendChild(srow);
     });
-
-    renderTemps(m, c);
   }
 
-  function renderTemps(m, c) {
-    const items = getTemperatureEntries(m);
-    const grid = $('tempGrid'); grid.innerHTML = '';
-    if (!items.length) {
-      grid.innerHTML = '<div class="sub" style="grid-column:1/-1">Sıcaklık verisi bekleniyor…</div>';
-      return;
-    }
-    const hiLim = isNum(c.sDisMaxTemp_degC) ? c.sDisMaxTemp_degC : 55;
-    items.forEach(([label, t]) => {
-      const col = t < 0 ? 'var(--cyan)' : (t >= hiLim ? 'var(--err)' : (t >= hiLim - 7 ? 'var(--warn)' : 'var(--em-bright)'));
-      const box = document.createElement('div'); box.className = 'tbox';
-      const kl = document.createElement('div'); kl.className = 'kpi-lbl'; kl.textContent = label;
-      const vv = document.createElement('div'); vv.className = 'v'; vv.style.color = col; vv.textContent = `${t.toFixed(1)} °C`;
-      box.append(kl, vv); grid.appendChild(box);
+  function renderHomeTempStrip(m, th) {
+    const badge = $('homeBatNtcBadge');
+    badge.textContent = prefs.batNtcEnabled ? 'Pil NTC: Var' : 'Pil NTC: Yok (Direnç)';
+    badge.className = 'pill ' + (prefs.batNtcEnabled ? 'em' : '');
+
+    const strip = $('homeTempStrip');
+    strip.innerHTML = '';
+    const batArr = Array.isArray(m.rCellTemps_degC) ? m.rCellTemps_degC : (isNum(m.rBatTemp_degC) ? [m.rBatTemp_degC] : []);
+    const batHotLim = Math.min(th.batDisMax, th.batChgMax);
+
+    const chips = [
+      {
+        name: 'Pil NTC 1', val: validTempC(batArr[0]) ? batArr[0] : null,
+        off: !prefs.batNtcEnabled, tag: prefs.batNtcEnabled ? 'AKTİF' : 'İPTAL', tagCls: prefs.batNtcEnabled ? 'on' : 'off',
+        hi: batHotLim, lo: th.batDisMin, loWarn: th.batChgMin,
+        meta: prefs.batNtcEnabled ? `${th.batChgMin}..${batHotLim} °C` : 'Direnç (kesme kapalı)',
+      },
+      {
+        name: 'Pil NTC 2', val: validTempC(batArr[1]) ? batArr[1] : null,
+        off: !prefs.batNtcEnabled, tag: prefs.batNtcEnabled ? 'AKTİF' : 'İPTAL', tagCls: prefs.batNtcEnabled ? 'on' : 'off',
+        hi: batHotLim, lo: th.batDisMin, loWarn: th.batChgMin,
+        meta: prefs.batNtcEnabled ? `${th.batChgMin}..${batHotLim} °C` : 'Direnç (kesme kapalı)',
+      },
+      {
+        name: 'MOSFET (RT1)', val: validTempC(m.rMOSFETTemp_degC) ? m.rMOSFETTemp_degC : null,
+        off: false, tag: 'KİLİT', tagCls: 'lock',
+        hi: th.mosMax, lo: null, loWarn: null,
+        meta: `Kesme: ≥${th.mosMax} °C`,
+      },
+      {
+        name: 'Şönt (RT2)', val: validTempC(m.rShuntTemp_degC) ? m.rShuntTemp_degC : null,
+        off: false, tag: 'KİLİT', tagCls: 'lock',
+        hi: th.shuntMax, lo: null, loWarn: null,
+        meta: `Kesme: ≥${th.shuntMax} °C`,
+      },
+      {
+        name: 'BMS Çip (U4)', val: validTempC(m.rICTemp_degC) ? m.rICTemp_degC : null,
+        off: false, tag: 'KİLİT', tagCls: 'lock',
+        hi: th.icMax, lo: null, loWarn: null,
+        meta: `Kesme: ≥${th.icMax} °C`,
+      },
+    ];
+
+    chips.forEach(ch => {
+      let cls = 'ntc-chip', col = 'var(--em-bright)';
+      if (ch.off) {
+        cls += ' is-off'; col = 'var(--muted)';
+      } else if (ch.val === null) {
+        col = 'var(--muted)';
+      } else if (ch.val >= ch.hi || (ch.lo !== null && ch.val <= ch.lo)) {
+        cls += ' is-err'; col = '#f87171';
+      } else if (ch.val >= ch.hi - 7 || (ch.loWarn !== null && ch.val <= ch.loWarn)) {
+        cls += ' is-warn'; col = 'var(--warn-bright)';
+      } else if (ch.val < 0) {
+        col = 'var(--cyan)';
+      }
+
+      const box = document.createElement('div'); box.className = cls;
+      const top = document.createElement('div'); top.className = 'ntc-top';
+      const nm = document.createElement('span'); nm.className = 'ntc-name'; nm.textContent = ch.name;
+      const tg = document.createElement('span'); tg.className = 'ntc-tag ' + ch.tagCls; tg.textContent = ch.tag;
+      top.append(nm, tg);
+      const vv = document.createElement('div'); vv.className = 'ntc-val'; vv.style.color = col;
+      vv.textContent = ch.val !== null ? `${ch.val.toFixed(1)} °C` : '— °C';
+      const mt = document.createElement('div'); mt.className = 'ntc-meta'; mt.textContent = ch.meta;
+      box.append(top, vv, mt);
+      strip.appendChild(box);
     });
   }
 
@@ -3361,6 +4008,58 @@
   $('pollInterval').value = String(prefs.pollInterval);
   $('deadbandA').value = prefs.deadbandA.toFixed(2);
   $('chkAutoReconnect').checked = prefs.autoReconnect;
+  $('swBatNtc').checked = prefs.batNtcEnabled;
+  $('swBatNtcTxt').textContent = prefs.batNtcEnabled ? 'VAR' : 'YOK';
+  $('swBatNtcTxt').className = 'sw-state ' + (prefs.batNtcEnabled ? 'st-green' : 'st-muted');
+  $('cfgMosMaxC').value = String(prefs.mosfetMaxC);
+  $('cfgShuntMaxC').value = String(prefs.shuntMaxC);
+  $('cfgIcMaxC').value = String(prefs.icMaxC);
+
+  $('swBatNtc').addEventListener('change', () => {
+    prefs.batNtcEnabled = $('swBatNtc').checked;
+    savePrefs();
+    $('swBatNtcTxt').textContent = prefs.batNtcEnabled ? 'VAR' : 'YOK';
+    $('swBatNtcTxt').className = 'sw-state ' + (prefs.batNtcEnabled ? 'st-green' : 'st-muted');
+    if (!prefs.batNtcEnabled) {
+      state.swTempStreaks.batHot = 0;
+      state.swTempStreaks.batColdDis = 0;
+      state.swTempStreaks.batColdChg = 0;
+      toast('Pil NTC uyarı ve kesmesi iptal edildi (kart içi korumalar aktif).', 'warn');
+    } else {
+      toast('Pil NTC korumaları aktif edildi.');
+    }
+    renderAll();
+  });
+  const bindTempLimit = (id, key, lo, hi, fb, label) => {
+    $(id).addEventListener('change', () => {
+      const v = clampNum($(id).value, lo, hi, fb);
+      prefs[key] = v;
+      $(id).value = String(v);
+      savePrefs();
+      renderAll();
+      toast(`${label} kesme eşiği ${v} °C olarak kaydedildi.`);
+    });
+  };
+  bindTempLimit('cfgMosMaxC', 'mosfetMaxC', 50, 105, 80, 'MOSFET');
+  bindTempLimit('cfgShuntMaxC', 'shuntMaxC', 45, 100, 70, 'Şönt');
+  bindTempLimit('cfgIcMaxC', 'icMaxC', 55, 110, 85, 'BMS Çip');
+
+  $('btnAlertDismiss').addEventListener('click', () => {
+    state.activeAlerts.forEach(a => state.dismissedAlertKeys.add(a.key));
+    $('alertOverlay').classList.remove('show');
+  });
+  $('criticalBanner').addEventListener('click', () => {
+    if (state.activeAlerts.length) $('alertOverlay').classList.add('show');
+  });
+  $('btnReopenAlert').addEventListener('click', e => {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    if (state.activeAlerts.length) $('alertOverlay').classList.add('show');
+  });
+  $('btnAlertCutNow').addEventListener('click', () => {
+    const cutChg = state.activeAlerts.some(a => a.cutChg);
+    const cutDis = state.activeAlerts.some(a => a.cutDis);
+    executeEmergencyCutoff(cutChg || !cutDis, cutDis || !cutChg, 'Kullanıcı acil kesme');
+  });
 
   $('protoMode').addEventListener('change', () => { prefs.protoMode = $('protoMode').value; savePrefs(); });
   $('chunkSize').addEventListener('change', () => { prefs.chunkSize = Number($('chunkSize').value); savePrefs(); });
