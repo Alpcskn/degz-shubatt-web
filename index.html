@@ -647,7 +647,7 @@
       </div>
       <div>
         <div class="brand-name">DEGZ ShuBatt</div>
-        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.2</div>
+        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.3</div>
       </div>
     </div>
 
@@ -959,7 +959,7 @@
             <button type="button" class="acc-head">
               <div>
                 <div class="acc-title">Sıcaklık Korumaları &amp; Pil NTC Modu</div>
-                <div id="accTempSub" class="acc-sub">Pil NTC: Var • Kart: 80° / 70° / 85°</div>
+                <div id="accTempSub" class="acc-sub">Pil NTC: Var • Kart: 70° / 60° / 75°</div>
               </div>
               <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
             </button>
@@ -977,22 +977,22 @@
               <div class="fgrid cols3">
                 <div class="field">
                   <label for="cfgMosMaxC">MOSFET (RT1) Kesme (°C)</label>
-                  <input id="cfgMosMaxC" type="number" min="50" max="105" step="1" value="80">
-                  <span class="hint em">İptal edilemez • vars. 80 °C</span>
-                </div>
-                <div class="field">
-                  <label for="cfgShuntMaxC">Şönt (RT2) Kesme (°C)</label>
-                  <input id="cfgShuntMaxC" type="number" min="45" max="100" step="1" value="70">
+                  <input id="cfgMosMaxC" type="number" min="50" max="105" step="1" value="70">
                   <span class="hint em">İptal edilemez • vars. 70 °C</span>
                 </div>
                 <div class="field">
+                  <label for="cfgShuntMaxC">Şönt (RT2) Kesme (°C)</label>
+                  <input id="cfgShuntMaxC" type="number" min="45" max="100" step="1" value="60">
+                  <span class="hint em">İptal edilemez • vars. 60 °C</span>
+                </div>
+                <div class="field">
                   <label for="cfgIcMaxC">BMS Çip (U4) Kesme (°C)</label>
-                  <input id="cfgIcMaxC" type="number" min="55" max="110" step="1" value="85">
-                  <span class="hint em">İptal edilemez • vars. 85 °C</span>
+                  <input id="cfgIcMaxC" type="number" min="55" max="110" step="1" value="75">
+                  <span class="hint em">İptal edilemez • vars. 75 °C</span>
                 </div>
               </div>
               <div class="sub" id="tempProtNote">
-                ⚠ Bu eşikler uygulama içi acil kesme (wChgEnable/wDisEnable = false) ve tam ekran alarm içindir — sadece <b>BLE bağlıyken</b> çalışır. Karttaki mevcut firmware'de RT1 (OTF) kapalıdır ve RT2 yanlışlıkla hücre korumasına (45 °C) bağlıdır.
+                ⚠ Firmware senkronu algılanmadığında bu eşikler yalnızca <b>BLE bağlıyken</b> acil kesme (wChgEnable/wDisEnable = false) ve tam ekran alarm için çalışır. DEGZ ShuBatt firmware ile bağlandığında eşikler kartın flash belleğine yazılır ve BLE kapalıyken de korur.
               </div>
             </div>
           </div>
@@ -1040,6 +1040,15 @@
                   <div class="sw-right">
                     <span id="swBalTxt" class="sw-state st-muted">—</span>
                     <label class="switch"><input id="swBal" type="checkbox" disabled aria-label="Otomatik Hücre Dengeleme"><span class="slider"></span></label>
+                  </div>
+                </div>
+                <div class="switch-row">
+                  <div>
+                    <div style="font-weight:700">SoC Sıfırla (xSocReset)</div>
+                    <div id="socResetSub" class="sub">Firmware desteği algılandığında OCV'den SoC yeniden hesaplar</div>
+                  </div>
+                  <div class="sw-right">
+                    <button id="btnSocReset" type="button" class="small ghost" disabled>Sıfırla</button>
                   </div>
                 </div>
                 <div class="switch-row">
@@ -1338,7 +1347,7 @@
                 <input id="manualCmd" type="text" placeholder="Örn: ?Meas  veya  ?Conf  veya  =Conf {&quot;sBalMinVoltage_V&quot;:3.8}">
                 <button id="btnSendCmd" class="small primary">Gönder</button>
               </div>
-              <div id="logBox" class="log">DEGZ ShuBatt Web v4.2 hazır.\n</div>
+              <div id="logBox" class="log">DEGZ ShuBatt Web v4.3 hazır.\n</div>
             </div>
           </div>
 
@@ -1431,7 +1440,7 @@
   'use strict';
 
   const APP_NAME = 'DEGZ ShuBatt';
-  const APP_VERSION = '4.2';
+  const APP_VERSION = '4.3';
   const TS_SERVICE_UUID  = '00000001-5423-4887-9c6a-14ad27bfc06d';
   const TS_DOWNLINK_UUID = '00000002-5423-4887-9c6a-14ad27bfc06d';
   const TS_UPLINK_UUID   = '00000003-5423-4887-9c6a-14ad27bfc06d';
@@ -1467,6 +1476,7 @@
     [12, 'Deşarj MOSFET beklenmedik kapalı'],
     [13, 'Şarj MOSFET beklenmedik kapalı'],
     [14, 'MOSFET aşırı sıcaklık'],
+    [15, 'Şönt aşırı sıcaklık'],
   ];
 
   const BMS_STATES = {
@@ -1528,6 +1538,10 @@
     sDisMaxTemp_degC: 'Deşarj Maks T (°C)',
     sDisMinTemp_degC: 'Deşarj Min T (°C)',
     sTempLimitHysteresis_degC: 'Sıcaklık Histerezis (°C)',
+    sBatNtcEnable: 'Pil NTC Koruması',
+    sMosfetMaxTemp_degC: 'MOSFET Kesme (°C)',
+    sShuntMaxTemp_degC: 'Şönt Kesme (°C)',
+    sIcMaxTemp_degC: 'BMS Çip Kesme (°C)',
   };
 
   const LS_PROFILES_KEY = 'degz_shubatt_profiles_v3';
@@ -1575,9 +1589,9 @@
       pollInterval: [1500, 3000, 5000].includes(Number(p.pollInterval)) ? Number(p.pollInterval) : 3000,
       deadbandA: VALID_DEADBANDS.includes(Number(p.deadbandA)) ? Number(p.deadbandA) : 0.15,
       batNtcEnabled: p.batNtcEnabled !== false,
-      mosfetMaxC: clampNum(p.mosfetMaxC, 50, 105, 80),
-      shuntMaxC: clampNum(p.shuntMaxC, 45, 100, 70),
-      icMaxC: clampNum(p.icMaxC, 55, 110, 85),
+      mosfetMaxC: clampNum(p.mosfetMaxC, 50, 105, 70),
+      shuntMaxC: clampNum(p.shuntMaxC, 45, 100, 60),
+      icMaxC: clampNum(p.icMaxC, 55, 110, 75),
     };
   }
   const prefs = loadPrefs();
@@ -1601,7 +1615,7 @@
   let activeCmd = null;
 
   const state = {
-    meas: {}, conf: {}, device: {}, input: {},
+    meas: {}, conf: {}, device: {}, input: {}, fns: {},
     lastRx: 0, lastLiveTs: 0, liveCount: 0, connTs: 0, glitchCount: 0,
     bootGraceShown: false,
     lastValidStackV: null,
@@ -1972,14 +1986,59 @@
   // === Saf Güvenlik & Isı / Akım Alarm Değerlendiricisi ===
   function getTempThresholds(c, p) {
     return {
-      mosMax: clampNum(p.mosfetMaxC, 50, 105, 80),
-      shuntMax: clampNum(p.shuntMaxC, 45, 100, 70),
-      icMax: clampNum(p.icMaxC, 55, 110, 85),
+      mosMax: clampNum(p.mosfetMaxC, 50, 105, 70),
+      shuntMax: clampNum(p.shuntMaxC, 45, 100, 60),
+      icMax: clampNum(p.icMaxC, 55, 110, 75),
       batDisMax: isNum(c.sDisMaxTemp_degC) ? c.sDisMaxTemp_degC : 45,
       batChgMax: isNum(c.sChgMaxTemp_degC) ? c.sChgMaxTemp_degC : 45,
       batDisMin: isNum(c.sDisMinTemp_degC) ? c.sDisMinTemp_degC : -20,
       batChgMin: isNum(c.sChgMinTemp_degC) ? c.sChgMinTemp_degC : 0,
     };
+  }
+
+  function hasFwTempSync(c = state.conf) {
+    return typeof c.sBatNtcEnable === 'boolean'
+      || isNum(c.sMosfetMaxTemp_degC)
+      || isNum(c.sShuntMaxTemp_degC)
+      || isNum(c.sIcMaxTemp_degC);
+  }
+
+  function syncTempPrefsFromConf() {
+    const c = state.conf;
+    let changed = false;
+    if (typeof c.sBatNtcEnable === 'boolean' && prefs.batNtcEnabled !== c.sBatNtcEnable) {
+      prefs.batNtcEnabled = c.sBatNtcEnable; changed = true;
+    }
+    if (isNum(c.sMosfetMaxTemp_degC)) {
+      const v = clampNum(c.sMosfetMaxTemp_degC, 50, 105, 70);
+      if (prefs.mosfetMaxC !== v) { prefs.mosfetMaxC = v; changed = true; }
+    }
+    if (isNum(c.sShuntMaxTemp_degC)) {
+      const v = clampNum(c.sShuntMaxTemp_degC, 45, 100, 60);
+      if (prefs.shuntMaxC !== v) { prefs.shuntMaxC = v; changed = true; }
+    }
+    if (isNum(c.sIcMaxTemp_degC)) {
+      const v = clampNum(c.sIcMaxTemp_degC, 55, 110, 75);
+      if (prefs.icMaxC !== v) { prefs.icMaxC = v; changed = true; }
+    }
+    if (changed) savePrefs();
+    if ($('swBatNtc')) {
+      $('swBatNtc').checked = prefs.batNtcEnabled;
+      $('swBatNtcTxt').textContent = prefs.batNtcEnabled ? 'VAR' : 'YOK';
+      $('swBatNtcTxt').className = 'sw-state ' + (prefs.batNtcEnabled ? 'st-green' : 'st-muted');
+    }
+    if ($('cfgMosMaxC') && document.activeElement !== $('cfgMosMaxC')) $('cfgMosMaxC').value = String(prefs.mosfetMaxC);
+    if ($('cfgShuntMaxC') && document.activeElement !== $('cfgShuntMaxC')) $('cfgShuntMaxC').value = String(prefs.shuntMaxC);
+    if ($('cfgIcMaxC') && document.activeElement !== $('cfgIcMaxC')) $('cfgIcMaxC').value = String(prefs.icMaxC);
+    if ($('tempProtNote')) {
+      if (hasFwTempSync(c)) {
+        $('tempProtNote').style.color = 'var(--em-bright)';
+        $('tempProtNote').textContent = '✓ Kart firmware senkronu aktif: Pil NTC modu ve MOSFET (OTF) / Şönt / Çip (OTINT) eşikleri kartın flash belleğine yazılır ve BLE bağlı değilken de koruma kesmesi yapar.';
+      } else {
+        $('tempProtNote').style.color = '';
+        $('tempProtNote').innerHTML = '⚠ Firmware senkronu algılanmadı; bu eşikler yalnızca <b>BLE bağlıyken</b> acil kesme (wChgEnable/wDisEnable = false) ve tam ekran alarm için çalışır.';
+      }
+    }
   }
 
   function validTempC(t) {
@@ -2005,8 +2064,8 @@
       alarms.push({ key: 'temp_mos', kind: 'temp', severity: 'err', icon: '🔥', headline: 'AŞIRI ISI — İLETİM KESİLDİ', title: 'MOSFET (RT1) Aşırı Isı!', detail: `${validTempC(mosT) ? mosT.toFixed(1) + ' °C' : 'OTF bayrağı'} ≥ limit ${th.mosMax} °C`, cutChg: true, cutDis: true, source: hasBit(14) ? 'hw' : 'sw' });
     }
     const shuntT = meas.rShuntTemp_degC;
-    if (validTempC(shuntT) && (streaks.shunt || 0) >= TEMP_CUTOFF_DEBOUNCE) {
-      alarms.push({ key: 'temp_shunt', kind: 'temp', severity: 'err', icon: '🔥', headline: 'AŞIRI ISI — İLETİM KESİLDİ', title: 'Şönt (RT2) Aşırı Isı!', detail: `${shuntT.toFixed(1)} °C ≥ limit ${th.shuntMax} °C`, cutChg: true, cutDis: true, source: 'sw' });
+    if (hasBit(15) || (validTempC(shuntT) && (streaks.shunt || 0) >= TEMP_CUTOFF_DEBOUNCE)) {
+      alarms.push({ key: 'temp_shunt', kind: 'temp', severity: 'err', icon: '🔥', headline: 'AŞIRI ISI — İLETİM KESİLDİ', title: 'Şönt (RT2) Aşırı Isı!', detail: `${validTempC(shuntT) ? shuntT.toFixed(1) + ' °C' : 'Şönt aşırı ısı bayrağı'} ≥ limit ${th.shuntMax} °C`, cutChg: true, cutDis: true, source: hasBit(15) ? 'hw' : 'sw' });
     }
     const icT = meas.rICTemp_degC;
     if (hasBit(10) || (validTempC(icT) && (streaks.ic || 0) >= TEMP_CUTOFF_DEBOUNCE)) {
@@ -2235,12 +2294,13 @@
         else if (k.startsWith('s')) { state.conf[k] = v; gotConf = true; }
         else if (k.startsWith('c')) state.device[k] = v;
         else if (k.startsWith('w')) state.input[k] = v;
+        else if (k.startsWith('x')) state.fns[k] = v;
       }
     };
     visit(obj);
     state.lastRx = Date.now();
     if (gotMeas) processMeasSample();
-    if (gotConf) { populateSettingsForm(false); drawOcvChart(); updateHardwareHints(); }
+    if (gotConf) { syncTempPrefsFromConf(); populateSettingsForm(false); drawOcvChart(); updateHardwareHints(); }
     renderAll();
   }
 
@@ -3063,8 +3123,13 @@
     const hasBalEn = typeof state.conf.sBalEnable === 'boolean';
     $('swBal').disabled = !ctrlUnlocked || !hasBalEn;
     $('swBalSub').textContent = hasBalEn
-      ? 'Otomatik pasif hücre dengeleme izni'
+      ? 'Otomatik pasif hücre dengeleme izni (NVS kalıcı)'
       : 'Bu firmware sBalEnable alanını döndürmedi';
+    const hasSocReset = Object.prototype.hasOwnProperty.call(state.fns, 'xSocReset');
+    $('btnSocReset').disabled = !ctrlUnlocked || !hasSocReset;
+    $('socResetSub').textContent = hasSocReset
+      ? 'Aktif hücre OCV değerinden SoC yüzdesini yeniden hesaplar'
+      : 'Bu firmware xSocReset komutunu desteklemiyor';
 
     $('btnHomeUnlockCtrl').textContent = ctrlUnlocked ? 'Kilitle' : 'Kilidi Aç';
     $('btnHomeUnlockCtrl').className = ctrlUnlocked ? 'small danger' : 'small ghost';
@@ -3107,6 +3172,24 @@
   $('swDis').addEventListener('change', e => onSwitchToggle(e.target, 'Input', 'wDisEnable', 'Deşarj MOSFET', 'homeSwDis'));
   $('swBal').addEventListener('change', e => onSwitchToggle(e.target, 'Conf', 'sBalEnable', 'Otomatik Dengeleme'));
 
+  $('btnSocReset').addEventListener('click', async () => {
+    if (!connected) { toast('Önce DEGZ ShuBatt kartına bağlan.', 'warn'); return; }
+    const ok = await uiConfirm(
+      'SoC yüzdesi mevcut hücre açık devre voltajından (OCV) yeniden hesaplanacak.\nYük/şarj yokken (boşta) çalıştırman en doğru sonucu verir. Devam edilsin mi?',
+      'SoC Sıfırla (xSocReset)', 'primary', 'Sıfırla'
+    );
+    if (!ok) return;
+    const r = await sendCmdWait('!Device/xSocReset', 3500);
+    if (r.ok) {
+      addEvent('SoC OCV üzerinden yeniden hesaplandı (!Device/xSocReset).', 'info');
+      toast('SoC sıfırlandı.');
+      await sleep(220);
+      await sendCmdWait('?Meas', 3500, 1);
+    } else {
+      uiAlert(`xSocReset başarısız (${r.code}: ${r.raw}).`);
+    }
+  });
+
   $('btnShutdown').addEventListener('click', async () => {
     if (!connected) { toast('Önce DEGZ ShuBatt kartına bağlan.', 'warn'); return; }
     const ok = await uiConfirm(
@@ -3114,9 +3197,9 @@
       'BMS Uyku / Kapatma', 'danger', 'Uyku Moduna Al'
     );
     if (!ok) return;
-    const r = await sendCmdWait('!Input/xShutdown', 3000);
+    const r = await sendCmdWait('!Device/xShutdown', 3000);
     if (r.ok) { addEvent('BMS uyku (shutdown) komutu gönderildi.', 'warn'); toast('Shutdown komutu gönderildi.', 'warn'); }
-    else uiAlert(`Bu firmware sürümü !Input/xShutdown komutunu kabul etmedi (${r.code}: ${r.raw}). Kartı S1 butonuna 3 sn basılı tutarak kapatabilirsin.`);
+    else uiAlert(`Bu firmware sürümü !Device/xShutdown komutunu kabul etmedi (${r.code}: ${r.raw}). Kartı S1 butonuna 3 sn basılı tutarak kapatabilirsin.`);
   });
 
   // === Profiller & Tam Conf Yedek ===
@@ -3259,6 +3342,11 @@
       ['rShuntTemp_degC', isNum(m.rShuntTemp_degC)],
       ['sShuntResistance_Ohm', isNum(c.sShuntResistance_Ohm)],
       ['sBalEnable', typeof c.sBalEnable === 'boolean'],
+      ['sBatNtcEnable', typeof c.sBatNtcEnable === 'boolean'],
+      ['sMosfetMaxTemp_degC', isNum(c.sMosfetMaxTemp_degC)],
+      ['sShuntMaxTemp_degC', isNum(c.sShuntMaxTemp_degC)],
+      ['sIcMaxTemp_degC', isNum(c.sIcMaxTemp_degC)],
+      ['xSocReset', Object.prototype.hasOwnProperty.call(state.fns, 'xSocReset')],
       ['sOcvPoints_V', getCleanOcvPairs().length >= 2],
       ['wChgEnable', typeof inp.wChgEnable === 'boolean'],
       ['wDisEnable', typeof inp.wDisEnable === 'boolean'],
@@ -4015,8 +4103,25 @@
   $('cfgShuntMaxC').value = String(prefs.shuntMaxC);
   $('cfgIcMaxC').value = String(prefs.icMaxC);
 
-  $('swBatNtc').addEventListener('change', () => {
-    prefs.batNtcEnabled = $('swBatNtc').checked;
+  $('swBatNtc').addEventListener('change', async () => {
+    const next = $('swBatNtc').checked;
+    const prev = prefs.batNtcEnabled;
+    if (connected && typeof state.conf.sBatNtcEnable === 'boolean') {
+      const r = await sendCmdWait(`=Conf {"sBatNtcEnable":${next}}`, 4000);
+      if (!r.ok) {
+        $('swBatNtc').checked = prev;
+        toast(`Pil NTC ayarı karta yazılamadı (${r.code}: ${r.raw}).`, 'err');
+        return;
+      }
+      state.conf.sBatNtcEnable = next;
+      await sleep(220);
+      await sendCmdWait('?Conf', 6000, 1);
+      addEvent(`Pil NTC koruması (sBatNtcEnable): ${next ? 'AKTİF' : 'İPTAL'} (NVS).`, next ? 'info' : 'warn');
+      toast(next ? 'Pil NTC korumaları kartta aktif edildi.' : 'Pil NTC koruması kartta iptal edildi (kart içi korumalar açık).', next ? 'ok' : 'warn');
+    } else {
+      toast(next ? 'Pil NTC korumaları aktif edildi (yerel).' : 'Pil NTC uyarı ve kesmesi iptal edildi (yerel, kart içi korumalar aktif).', next ? 'ok' : 'warn');
+    }
+    prefs.batNtcEnabled = next;
     savePrefs();
     $('swBatNtcTxt').textContent = prefs.batNtcEnabled ? 'VAR' : 'YOK';
     $('swBatNtcTxt').className = 'sw-state ' + (prefs.batNtcEnabled ? 'st-green' : 'st-muted');
@@ -4024,25 +4129,37 @@
       state.swTempStreaks.batHot = 0;
       state.swTempStreaks.batColdDis = 0;
       state.swTempStreaks.batColdChg = 0;
-      toast('Pil NTC uyarı ve kesmesi iptal edildi (kart içi korumalar aktif).', 'warn');
-    } else {
-      toast('Pil NTC korumaları aktif edildi.');
     }
     renderAll();
   });
-  const bindTempLimit = (id, key, lo, hi, fb, label) => {
-    $(id).addEventListener('change', () => {
+  const bindTempLimit = (id, key, fwKey, lo, hi, fb, label) => {
+    $(id).addEventListener('change', async () => {
+      const prev = prefs[key];
       const v = clampNum($(id).value, lo, hi, fb);
-      prefs[key] = v;
       $(id).value = String(v);
+      if (connected && isNum(state.conf[fwKey])) {
+        const r = await sendCmdWait(`=Conf {"${fwKey}":${v}}`, 4000);
+        if (!r.ok) {
+          $(id).value = String(prev);
+          toast(`${label} eşiği karta yazılamadı (${r.code}: ${r.raw}).`, 'err');
+          return;
+        }
+        state.conf[fwKey] = v;
+        await sleep(220);
+        await sendCmdWait('?Conf', 6000, 1);
+        addEvent(`${label} kesme eşiği ${v} °C olarak karta yazıldı (${fwKey}).`, 'info');
+        toast(`${label} kesme eşiği ${v} °C — karta kaydedildi.`);
+      } else {
+        toast(`${label} kesme eşiği ${v} °C olarak yerel kaydedildi.`);
+      }
+      prefs[key] = v;
       savePrefs();
       renderAll();
-      toast(`${label} kesme eşiği ${v} °C olarak kaydedildi.`);
     });
   };
-  bindTempLimit('cfgMosMaxC', 'mosfetMaxC', 50, 105, 80, 'MOSFET');
-  bindTempLimit('cfgShuntMaxC', 'shuntMaxC', 45, 100, 70, 'Şönt');
-  bindTempLimit('cfgIcMaxC', 'icMaxC', 55, 110, 85, 'BMS Çip');
+  bindTempLimit('cfgMosMaxC', 'mosfetMaxC', 'sMosfetMaxTemp_degC', 50, 105, 70, 'MOSFET');
+  bindTempLimit('cfgShuntMaxC', 'shuntMaxC', 'sShuntMaxTemp_degC', 45, 100, 60, 'Şönt');
+  bindTempLimit('cfgIcMaxC', 'icMaxC', 'sIcMaxTemp_degC', 55, 110, 75, 'BMS Çip');
 
   $('btnAlertDismiss').addEventListener('click', () => {
     state.activeAlerts.forEach(a => state.dismissedAlertKeys.add(a.key));

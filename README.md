@@ -1,4 +1,4 @@
-# DEGZ ShuBatt — Web Arayüzü v4.2
+# DEGZ ShuBatt — Web Arayüzü v4.3
 
 Libre Solar **BMS-C1** (`BQ76952` + `ESP32-C3` + ThingSet BLE) tabanlı **DEGZ ShuBatt** kartı için sıfır bağımlılıklı, çevrimdışı kurulabilir (PWA) izleme ve yapılandırma arayüzü.
 
@@ -20,6 +20,13 @@ python -m http.server 8080
 ```
 
 Ardından Chrome veya Edge ile `http://localhost:8080` adresini aç. Güncelleme sonrası eski önbellek takılırsa `Ctrl + Shift + R` yap.
+
+## v4.3 Yenilikleri (Firmware Senkronu & Güvenlik Güncellemeleri)
+
+- **Doğrudan Firmware Senkronu (`DEGZ ShuBatt`):** `sBatNtcEnable`, `sMosfetMaxTemp_degC` (vars. `70 °C`), `sShuntMaxTemp_degC` (vars. `60 °C`) ve `sIcMaxTemp_degC` (vars. `75 °C`) ayarları artık kartın flash belleğine (NVS) yazılır ve `?Conf` ile geri senkronize olur; BLE kapalıyken de koruma kesmesi çalışır (eski firmware'lerle geriye dönük uyumlu).
+- **Şönt Donanım Hata Bayrağı (`BIT(15)`):** `BMS_ERR_SHUNT_OVERTEMP` algılandığında tam ekran ısı alarmı ve koruma rozeti anında tetiklenir.
+- **SoC Sıfırlama (`xSocReset`) & Düzeltilmiş Shutdown (`!Device/xShutdown`):** Emniyet kilidi altında tek tıkla OCV'den SoC sıfırlama eklendi; `xShutdown` uç noktası `!Device/xShutdown` olarak düzeltildi.
+- **Yetenek Rozetleri:** Yeni firmware nesneleri (`sBatNtcEnable`, `sMosfetMaxTemp_degC`, `sShuntMaxTemp_degC`, `sIcMaxTemp_degC`, `xSocReset`) cihaz yetenek şeridinde listelenir.
 
 ## v4.2 Yenilikleri (Sade 3 Sekmeli Mimari, Paravan Ayarlar & NTC Isı Korumaları)
 
