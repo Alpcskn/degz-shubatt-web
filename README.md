@@ -1,4 +1,4 @@
-# DEGZ ShuBatt — Web Arayüzü v4.3
+# DEGZ ShuBatt — Web Arayüzü v4.4
 
 Libre Solar **BMS-C1** (`BQ76952` + `ESP32-C3` + ThingSet BLE) tabanlı **DEGZ ShuBatt** kartı için sıfır bağımlılıklı, çevrimdışı kurulabilir (PWA) izleme ve yapılandırma arayüzü.
 
@@ -20,6 +20,11 @@ python -m http.server 8080
 ```
 
 Ardından Chrome veya Edge ile `http://localhost:8080` adresini aç. Güncelleme sonrası eski önbellek takılırsa `Ctrl + Shift + R` yap.
+
+## v4.4 Yenilikleri (Gerçek Akım Kademeleri & Hassas Yazılım Akım Limiti)
+
+- **Gerçek `BQ76952` Donanım Kademesi Seçicileri:** `Ayarlar → Gelişmiş → Kapasite & Akım Limitleri` altında `OCC`, `OCD1` ve `SCD` artık serbest kutu değil, `300 µΩ` şönt için çipin gerçekten uyguladığı kademelerden (`13.3..100.0 A` ve `33.3..583.3 A`) oluşan açılır liste; `snapBqOccOcd` (`min 4 mV = 13.3 A`) ve `snapBqScd` (aşağı yuvarlama) firmware ile birebir hizalandı.
+- **Hassas Yazılım Akım Limiti (`0.1 A` adımlı):** Yeni `DEGZ ShuBatt` firmware'iyle `sSoftChgLimit_A`, `sSoftDisLimit_A` (`0 = kapalı`, `0–100 A`) ve `sSoftOcDelay_ms` (`500–10000 ms`) doğrudan ayarlanır; donanım `OCC`/`OCD1`/`SCD` hızlı güvenlik ağı olarak her zaman açık kalır.
 
 ## v4.3 Yenilikleri (Firmware Senkronu & Güvenlik Güncellemeleri)
 

@@ -647,7 +647,7 @@
       </div>
       <div>
         <div class="brand-name">DEGZ ShuBatt</div>
-        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.3</div>
+        <div class="brand-sub">BMS-C1 • ThingSet BLE • v4.4</div>
       </div>
     </div>
 
@@ -1224,13 +1224,20 @@
             <div class="acc-body">
               <div class="fgrid">
                 <div class="field"><label>Nominal Kapasite (Ah)</label><input data-conf="sNominalCapacity_Ah" type="number" step="0.1"></div>
-                <div class="field"><label>Maks Şarj Akımı (A)</label><input data-conf="sChgOvercurrent_A" type="number" step="0.5"><span id="hintSetIchg" class="hint"></span></div>
+                <div class="field"><label for="selSetIchg">Şarj Donanım Limiti OCC (A)</label><select id="selSetIchg" data-conf="sChgOvercurrent_A"></select><span id="hintSetIchg" class="hint"></span></div>
                 <div class="field"><label>Şarj Akım Gecikme (ms)</label><input data-conf="sChgOvercurrentDelay_ms" type="number" step="10"></div>
-                <div class="field"><label>Maks Deşarj Akımı (A)</label><input data-conf="sDisOvercurrent_A" type="number" step="1"><span id="hintSetIdis" class="hint"></span></div>
+                <div class="field"><label for="selSetIdis">Deşarj Donanım Limiti OCD1 (A)</label><select id="selSetIdis" data-conf="sDisOvercurrent_A"></select><span id="hintSetIdis" class="hint"></span></div>
                 <div class="field"><label>Deşarj Akım Gecikme (ms)</label><input data-conf="sDisOvercurrentDelay_ms" type="number" step="10"></div>
-                <div class="field"><label>Kısa Devre Limiti (A)</label><input data-conf="sShortCircuitLimit_A" type="number" step="1"><span id="hintSetIsc" class="hint"></span></div>
+                <div class="field"><label for="selSetIsc">Kısa Devre Limiti SCD (A)</label><select id="selSetIsc" data-conf="sShortCircuitLimit_A"></select><span id="hintSetIsc" class="hint"></span></div>
                 <div class="field"><label>Kısa Devre Gecikme (µs)</label><input data-conf="sShortCircuitDelay_us" type="number" step="15"></div>
               </div>
+              <div class="sec-title" style="margin-top:8px;color:var(--em-bright)">Hassas Yazılım Akım Limiti (0.1 A adımlı, opsiyonel)</div>
+              <div class="fgrid cols3">
+                <div class="field"><label for="cfgSoftChgA">Yazılım Şarj Limiti (A)</label><input id="cfgSoftChgA" data-conf="sSoftChgLimit_A" type="number" min="0" max="100" step="0.5" placeholder="0 = kapalı"><span class="hint">0 = kapalı • 500 ms örnekleme</span></div>
+                <div class="field"><label for="cfgSoftDisA">Yazılım Deşarj Limiti (A)</label><input id="cfgSoftDisA" data-conf="sSoftDisLimit_A" type="number" min="0" max="100" step="0.5" placeholder="0 = kapalı"><span class="hint">0 = kapalı • 500 ms örnekleme</span></div>
+                <div class="field"><label for="cfgSoftOcMs">Gecikme (ms)</label><input id="cfgSoftOcMs" data-conf="sSoftOcDelay_ms" type="number" min="500" max="10000" step="500" value="1500"><span class="hint">Vars. 1500 ms (3 örnek)</span></div>
+              </div>
+              <div id="softOcNote" class="sub">Firmware desteği algılandığında aktif olur. Donanım OCC/OCD1/SCD hızlı güvenlik ağı olarak her zaman açık kalır.</div>
             </div>
           </div>
 
@@ -1347,7 +1354,7 @@
                 <input id="manualCmd" type="text" placeholder="Örn: ?Meas  veya  ?Conf  veya  =Conf {&quot;sBalMinVoltage_V&quot;:3.8}">
                 <button id="btnSendCmd" class="small primary">Gönder</button>
               </div>
-              <div id="logBox" class="log">DEGZ ShuBatt Web v4.3 hazır.\n</div>
+              <div id="logBox" class="log">DEGZ ShuBatt Web v4.4 hazır.\n</div>
             </div>
           </div>
 
@@ -1440,7 +1447,7 @@
   'use strict';
 
   const APP_NAME = 'DEGZ ShuBatt';
-  const APP_VERSION = '4.3';
+  const APP_VERSION = '4.4';
   const TS_SERVICE_UUID  = '00000001-5423-4887-9c6a-14ad27bfc06d';
   const TS_DOWNLINK_UUID = '00000002-5423-4887-9c6a-14ad27bfc06d';
   const TS_UPLINK_UUID   = '00000003-5423-4887-9c6a-14ad27bfc06d';
@@ -1528,6 +1535,9 @@
     sDisOvercurrentDelay_ms: 'Deşarj Akım Gecikme (ms)',
     sShortCircuitLimit_A: 'Kısa Devre Limiti (A)',
     sShortCircuitDelay_us: 'Kısa Devre Gecikme (µs)',
+    sSoftChgLimit_A: 'Yazılım Şarj Limiti (A)',
+    sSoftDisLimit_A: 'Yazılım Deşarj Limiti (A)',
+    sSoftOcDelay_ms: 'Yazılım Akım Gecikme (ms)',
     sBalEnable: 'Balans Aktif',
     sBalTargetVoltageDiff_V: 'Balans ΔV (V)',
     sBalMinVoltage_V: 'Balans Başlangıcı (V)',
@@ -1855,10 +1865,70 @@
     return DEFAULT_SHUNT_OHM;
   }
 
+  function getBqOccOcdSteps(shuntOhm = getShuntOhm(), maxA = 100) {
+    const out = [];
+    for (let idx = 2; idx <= 62; idx++) {
+      const mv = idx * 2;
+      const a = +(mv / (shuntOhm * 1000)).toFixed(1);
+      if (a > maxA + 0.05) break;
+      out.push({ a, mv });
+    }
+    return out;
+  }
+
+  function getBqScdSteps(shuntOhm = getShuntOhm(), maxA = 600) {
+    const out = [];
+    for (const mv of BQ_SCD_MV) {
+      const a = +(mv / (shuntOhm * 1000)).toFixed(1);
+      if (a > maxA + 0.05) break;
+      out.push({ a, mv });
+    }
+    return out;
+  }
+
+  function populateCurrentStepSelects() {
+    const sh = getShuntOhm();
+    const shUohm = Math.round(sh * 1e6);
+    const fill = (id, steps) => {
+      const sel = $(id); if (!sel) return;
+      const prev = sel.value;
+      if (sel.dataset.shuntUohm === String(shUohm) && sel.children && sel.children.length >= steps.length) return;
+      sel.innerHTML = '';
+      steps.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = String(st.a);
+        opt.textContent = `${st.a.toFixed(1)} A (${st.mv} mV)`;
+        sel.appendChild(opt);
+      });
+      sel.dataset.shuntUohm = String(shUohm);
+      if (prev) sel.value = prev;
+    };
+    fill('selSetIchg', getBqOccOcdSteps(sh, 100));
+    fill('selSetIdis', getBqOccOcdSteps(sh, 100));
+    fill('selSetIsc', getBqScdSteps(sh, 600));
+  }
+
+  function syncSoftOcState() {
+    const hasSoft = isNum(state.conf.sSoftChgLimit_A) || isNum(state.conf.sSoftDisLimit_A);
+    ['cfgSoftChgA', 'cfgSoftDisA', 'cfgSoftOcMs'].forEach(id => {
+      if ($(id)) $(id).disabled = !hasSoft;
+    });
+    if ($('softOcNote')) {
+      if (hasSoft) {
+        $('softOcNote').style.color = 'var(--em-bright)';
+        $('softOcNote').textContent = '✓ Hassas yazılım akım limiti aktif: Donanım OCC/OCD1/SCD hızlı güvenlik ağı olarak açık kalır; buradaki 0.1 A adımlı limit sürekli aşırı akımı keser (5 sn sonra yük kalktıysa toparlanır).';
+      } else {
+        $('softOcNote').style.color = '';
+        $('softOcNote').textContent = 'Bu firmware sSoftChgLimit_A / sSoftDisLimit_A alanlarını döndürmedi; yalnızca donanım kademeli OCC/OCD1/SCD aktif.';
+      }
+    }
+  }
+
   function snapBqOccOcd(reqA, shuntOhm = getShuntOhm()) {
     const stepA = 2.0 / (shuntOhm * 1000); // 2mV / R_shunt
-    const minMv = 2, maxMv = 200;
-    const reqMv = Math.max(minMv, Math.min(maxMv, reqA * shuntOhm * 1000));
+    const minMv = 4, maxMv = 200; // bq769x2.c clamps idx >= 2 (4 mV = 13.3 A @ 300 uOhm)
+    const clampedReq = Math.min(100, Math.max(0, reqA));
+    const reqMv = Math.max(minMv, Math.min(maxMv, clampedReq * shuntOhm * 1000));
     const idx = Math.round(reqMv / 2);
     const mv = Math.max(minMv, Math.min(maxMv, idx * 2));
     const loMv = Math.max(minMv, Math.floor(reqMv / 2) * 2);
@@ -1873,16 +1943,14 @@
 
   function snapBqScd(reqA, shuntOhm = getShuntOhm()) {
     const reqMv = reqA * shuntOhm * 1000;
-    let bestMv = BQ_SCD_MV[0], bestDiff = Math.abs(reqMv - bestMv);
-    let loMv = BQ_SCD_MV[0], hiMv = BQ_SCD_MV[BQ_SCD_MV.length - 1];
+    let loMv = BQ_SCD_MV[0];
     for (const mv of BQ_SCD_MV) {
-      const diff = Math.abs(reqMv - mv);
-      if (diff < bestDiff) { bestDiff = diff; bestMv = mv; }
-      if (mv <= reqMv) loMv = mv;
+      if (mv <= reqMv + 0.05) loMv = mv;
     }
-    hiMv = BQ_SCD_MV.find(mv => mv >= reqMv) ?? BQ_SCD_MV[BQ_SCD_MV.length - 1];
+    const hiMv = BQ_SCD_MV.find(mv => mv + 0.05 >= reqMv) ?? BQ_SCD_MV[BQ_SCD_MV.length - 1];
     const toA = mv => +(mv / (shuntOhm * 1000)).toFixed(1);
-    return { actualA: toA(bestMv), mv: bestMv, lowA: toA(loMv), lowMv: loMv, highA: toA(hiMv), highMv: hiMv };
+    // bq769x2.c always snaps SCD DOWN to highest step <= requested voltage
+    return { actualA: toA(loMv), mv: loMv, lowA: toA(loMv), lowMv: loMv, highA: toA(hiMv), highMv: hiMv };
   }
 
   function updateHintEl(id, reqVal, type) {
@@ -2720,6 +2788,9 @@
     if (isNum(idis) && (idis <= 0 || idis > 400)) errs.push('Deşarj akım limiti 0–400 A aralığında olmalı.');
     if (isNum(isc) && isNum(idis) && isc < idis) errs.push('Kısa devre limiti deşarj akımından küçük olamaz.');
     if (isNum(isc) && isc > 600) errs.push('Kısa devre limiti 600 A üstüne ayarlanamaz.');
+    if (isNum(cfg.sSoftChgLimit_A) && (cfg.sSoftChgLimit_A < 0 || cfg.sSoftChgLimit_A > 100)) errs.push('Yazılım şarj limiti 0–100 A aralığında olmalı.');
+    if (isNum(cfg.sSoftDisLimit_A) && (cfg.sSoftDisLimit_A < 0 || cfg.sSoftDisLimit_A > 100)) errs.push('Yazılım deşarj limiti 0–100 A aralığında olmalı.');
+    if (isNum(cfg.sSoftOcDelay_ms) && (cfg.sSoftOcDelay_ms < 500 || cfg.sSoftOcDelay_ms > 10000)) errs.push('Yazılım akım gecikmesi 500–10000 ms aralığında olmalı.');
     if (isNum(balDiff) && (balDiff < 0.001 || balDiff > 0.5)) errs.push('Balans hedef farkı 1–500 mV arasında olmalı.');
     if (isNum(balMin) && isNum(vmin) && isNum(vmax) && (balMin < vmin || balMin > vmax)) errs.push('Balans başlangıç voltajı Min–Maks aralığında olmalı.');
     if (isNum(cMinT) && isNum(cMaxT) && cMinT >= cMaxT) errs.push('Şarj min sıcaklığı, maks sıcaklığından düşük olmalı.');
@@ -3059,18 +3130,41 @@
     $('dirtyCountTxt').style.color = n ? 'var(--warn-bright)' : 'var(--text)';
   }
   function populateSettingsForm(force) {
+    populateCurrentStepSelects();
+    syncSoftOcState();
     document.querySelectorAll('[data-conf]').forEach(inp => {
       if (!force && inp.classList.contains('dirty')) return;
       const key = inp.dataset.conf, scale = parseFloat(inp.dataset.scale || '1');
       if (isNum(state.conf[key])) {
-        inp.value = +(state.conf[key] * scale).toFixed(scale > 1 ? 0 : 3);
+        const valNum = +(state.conf[key] * scale).toFixed(scale > 1 ? 0 : 3);
+        if (inp.tagName === 'SELECT') {
+          let bestOpt = null, bestDiff = Infinity;
+          for (const opt of (inp.children || [])) {
+            const ov = parseFloat(opt.value);
+            if (Number.isFinite(ov) && Math.abs(ov - valNum) < bestDiff) {
+              bestDiff = Math.abs(ov - valNum); bestOpt = opt;
+            }
+          }
+          if (bestOpt && bestDiff <= 0.25) inp.value = bestOpt.value;
+          else {
+            const extra = document.createElement('option');
+            extra.value = String(valNum);
+            extra.textContent = `${valNum} A (BMS)`;
+            inp.appendChild(extra);
+            inp.value = extra.value;
+          }
+        } else {
+          inp.value = valNum;
+        }
         inp.classList.remove('dirty');
       }
     });
     updateDirtyCount();
   }
   document.querySelectorAll('[data-conf]').forEach(inp => {
-    inp.addEventListener('input', () => { inp.classList.add('dirty'); updateDirtyCount(); updateHardwareHints(); });
+    const onChange = () => { inp.classList.add('dirty'); updateDirtyCount(); updateHardwareHints(); };
+    inp.addEventListener('input', onChange);
+    inp.addEventListener('change', onChange);
   });
 
   $('btnLoadConf').addEventListener('click', async () => {
@@ -3346,6 +3440,8 @@
       ['sMosfetMaxTemp_degC', isNum(c.sMosfetMaxTemp_degC)],
       ['sShuntMaxTemp_degC', isNum(c.sShuntMaxTemp_degC)],
       ['sIcMaxTemp_degC', isNum(c.sIcMaxTemp_degC)],
+      ['sSoftChgLimit_A', isNum(c.sSoftChgLimit_A)],
+      ['sSoftDisLimit_A', isNum(c.sSoftDisLimit_A)],
       ['xSocReset', Object.prototype.hasOwnProperty.call(state.fns, 'xSocReset')],
       ['sOcvPoints_V', getCleanOcvPairs().length >= 2],
       ['wChgEnable', typeof inp.wChgEnable === 'boolean'],
@@ -4266,6 +4362,8 @@
   }
 
   // Başlangıç
+  populateCurrentStepSelects();
+  syncSoftOcState();
   applyPresetCurrents();
   updateWizardCalc();
   renderProfiles();
